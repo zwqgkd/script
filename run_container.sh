@@ -13,7 +13,7 @@ docker run -itd \
     -v /var/log/npu/:/usr/slog \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
     -v ~/.cache/:/root/.cache/ \
-    -v /home/glm-kda:/home/glm \
+    -v /home/glm:/home/glm \
     -v /mnt:/mnt \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063

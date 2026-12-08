@@ -89,8 +89,8 @@ run_prefill() {
   setup_worker_env "${PROFILE_ROOT:-/home/glm/output/prefill/profile}"
 
   launch_worker ${chunk} ${max_running} \
-    --ep-size 1 \
     "${disaggregation_args[@]}" \
+    --moe-dense-tp-size 1
     --mem-fraction-static 0.85 \
     --nccl-port "${PREFILL_NCCL_PORT}" \
     --enable-prefill-cp --attn-cp-size 4 --cp-strategy interleave \
@@ -163,7 +163,6 @@ if (( ENABLE_MTP )); then
     --speculative-num-steps 5
     --speculative-eagle-topk 1
     --speculative-num-draft-tokens 6
-    --speculative-moe-a2a-backend ascend_ops
   )
   echo "MTP: ENABLED"
 else
