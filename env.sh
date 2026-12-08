@@ -1,0 +1,24 @@
+MY_SGLANG_PATH="${MY_SGLANG_PATH:-/home/glm/sglang/python}"
+MY_TRANSFORMER_PATH="${MY_TRANSFORMER_PATH:-/home/glm/ops-transformer}"
+MY_MOONCAKE_PATH="${MY_MOONCAKE_PATH:-/home/glm/mooncake-deps-0311}"
+MY_DSL_PATH="${MY_DSL_PATH:-/home/glm/dsl-deps-085}"
+
+export TORCH_NPU_DEVICE_CAPABILITY=0.0
+unset ASCEND_CUSTOM_OPP_PATH
+source /usr/local/Ascend/cann/set_env.sh
+# flash kda
+export ASCEND_CUSTOM_OPP_PATH="$ASCEND_OPP_PATH/vendors/flash_kda_transformer${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
+export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/flash_kda_transformer/op_api/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+export TASK_QUEUE_ENABLE=0 HCCL_BUFFSIZE=1024
+export PYTHONPATH="$MY_SGLANG_PATH:$MY_TRANSFORMER_PATH:$MY_MOONCAKE_PATH:$MY_DSL_PATH${PYTHONPATH:+:$PYTHONPATH}"
+export MAX_JOBS=16
+export TORCHDYNAMO_DISABLE=1
+
+unset SGLANG_IS_IN_CI
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY ASCEND_LAUNCH_BLOCKING
+export no_proxy=127.0.0.1,localhost
+export NO_PROXY=$no_proxy
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+
+export CANNBOTDSL_NATIVE_BINARY_MODE=require
