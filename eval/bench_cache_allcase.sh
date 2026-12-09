@@ -10,7 +10,7 @@ MODEL_NAME="GLM-5.3-Flash"
 
 TOKENIZER_PATH="${TOKENIZER_PATH:-/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8}"
 
-SERVER_BASE="http://127.0.0.1:8000"
+SERVER_BASE="http://127.0.0.1:8003"
 BASE_URL="${SERVER_BASE}/v1/completions"
 SGLANG_ADMIN_API_KEY="${SGLANG_ADMIN_API_KEY:-glm}"
 
@@ -86,10 +86,10 @@ declare -A RATE_PARALLEL=(
     ["1.0"]=50
     ["1.2"]=50
     ["1.5"]=50
-    ["2.0"]=50
-    ["2.5"]=50
-    ["3.0"]=50
-    ["3.5"]=50
+    # ["2.0"]=50
+    # ["2.5"]=50
+    # ["3.0"]=50
+    # ["3.5"]=50
     # ["4.0"]=50
     # ["4.5"]=50
     # ["5.0"]=50

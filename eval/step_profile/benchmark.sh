@@ -17,15 +17,20 @@ RATE="${RATE:--1}"
 READ_TIMEOUT="${READ_TIMEOUT:-1800}"
 RESULT_ROOT="${RESULT_ROOT:-./evalscope_outputs/step_profile}"
 case "$PROFILE_MODE" in
-    single) OUTPUT_LEN="${OUTPUT_LEN:-10}" ;;
-    prefill) OUTPUT_LEN="${OUTPUT_LEN:-1}" ;;
+    single) 
+        SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:8003}"
+        OUTPUT_LEN="${OUTPUT_LEN:-10}" 
+        ;;
+    prefill) 
+        SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:30000}"
+        OUTPUT_LEN="${OUTPUT_LEN:-1}"
+        ;;
     decode)
         SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:30002}"
         OUTPUT_LEN="${OUTPUT_LEN:-10}"
         ;;
     *) echo "ERROR: PROFILE_MODE must be single, prefill, or decode." >&2; exit 2 ;;
 esac
-SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:30000}"
 SERVER_BASE="${SERVER_BASE%/}"
 
 usage() {
