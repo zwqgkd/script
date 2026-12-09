@@ -3,19 +3,34 @@ set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root_dir="$(dirname -- "$script_dir")"
-wheel_dir="$root_dir/whl"
-dsl_target="${DSL_TARGET:-$root_dir/dsl-deps-085}"
-mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps-0311}"
+dsl_target="${DSL_TARGET:-$root_dir/dsl-deps}"
+mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps}"
 dsl_patch="${DSL_PATCH:-$root_dir/cannbot-dsl-kda.patch}"
 python_bin="${PYTHON_BIN:-python3}"
 
-"$python_bin" - <<'PY'
+arch="$("$python_bin" - <<'PY'
 import platform
 import sys
 
-if sys.version_info[:2] != (3, 12) or platform.system() != "Linux" or platform.machine() != "x86_64":
-    raise SystemExit("This script requires Linux x86_64 and Python 3.12")
+if sys.version_info[:2] != (3, 12) or platform.system() != "Linux":
+    raise SystemExit("This script requires Linux and Python 3.12")
+machine = platform.machine()
+if machine not in ("x86_64", "aarch64"):
+    raise SystemExit(f"Unsupported architecture: {machine}")
+print(machine)
 PY
+)"
+
+case "$arch" in
+    x86_64)
+        wheel_dir="$root_dir/whl_x86"
+        mooncake_version="0.3.11"
+        ;;
+    aarch64)
+        wheel_dir="$root_dir/whl_arm"
+        mooncake_version="0.3.13"
+        ;;
+esac
 
 [[ -f "$dsl_patch" ]] || { echo "Missing patch: $dsl_patch" >&2; exit 1; }
 
@@ -34,7 +49,7 @@ resolve_wheel() {
 
 sgl_wheel="$(resolve_wheel 'sgl_kernel_npu-*.whl')"
 dsl_wheel="$(resolve_wheel 'cannbot_dsl-0.8.5-*.whl')"
-mooncake_wheel="$(resolve_wheel 'mooncake_transfer_engine_non_cuda-0.3.11-*.whl')"
+mooncake_wheel="$(resolve_wheel "mooncake_transfer_engine_non_cuda-$mooncake_version-*.whl")"
 
 echo "Replacing sgl-kernel-npu in the current Python environment"
 "$python_bin" -m pip install --no-index --no-deps --force-reinstall "$sgl_wheel"

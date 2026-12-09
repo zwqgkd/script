@@ -19,7 +19,7 @@ if [[ ! -d "$WEIGHT_PATH" ]]; then
     exit 1
 fi
 
-docker run -itd \
+docker run --rm -itd \
     --name "$CONTAINER_NAME" \
     --shm-size=32g \
     --privileged=true \
@@ -42,7 +42,7 @@ docker run -itd \
 
 docker exec "$CONTAINER_NAME" bash -lc \
     'PYTHON_BIN=python3 \
-     DSL_TARGET=/home/glm/dsl-deps-085 \
-     MOONCAKE_TARGET=/home/glm/mooncake-deps-0311 \
+     DSL_TARGET=/home/glm/dsl-deps \
+     MOONCAKE_TARGET=/home/glm/mooncake-deps \
      DSL_PATCH=/workspace/cannbot-dsl-kda.patch \
-     /workspace/ottScript/install_whl.sh'
+     /workspace/script/install_whl.sh'

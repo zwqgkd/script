@@ -1,7 +1,7 @@
 MY_SGLANG_PATH="${MY_SGLANG_PATH:-/home/glm/sglang/python}"
 MY_TRANSFORMER_PATH="${MY_TRANSFORMER_PATH:-/home/glm/ops-transformer}"
-MY_MOONCAKE_PATH="${MY_MOONCAKE_PATH:-/home/glm/mooncake-deps-0311}"
-MY_DSL_PATH="${MY_DSL_PATH:-/home/glm/dsl-deps-085}"
+MY_MOONCAKE_PATH="${MY_MOONCAKE_PATH:-/home/glm/mooncake-deps}"
+MY_DSL_PATH="${MY_DSL_PATH:-/home/glm/dsl-deps}"
 
 export TORCH_NPU_DEVICE_CAPABILITY=0.0
 unset ASCEND_CUSTOM_OPP_PATH
