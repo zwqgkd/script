@@ -47,12 +47,8 @@ resolve_wheel() {
     printf '%s\n' "${matches[0]}"
 }
 
-sgl_wheel="$(resolve_wheel 'sgl_kernel_npu-*.whl')"
 dsl_wheel="$(resolve_wheel 'cannbot_dsl-0.8.5-*.whl')"
 mooncake_wheel="$(resolve_wheel "mooncake_transfer_engine_non_cuda-$mooncake_version-*.whl")"
-
-echo "Replacing sgl-kernel-npu in the current Python environment"
-"$python_bin" -m pip install --no-index --no-deps --force-reinstall "$sgl_wheel"
 
 echo "Installing cannbot-dsl into $dsl_target"
 "$python_bin" -m pip install --no-index --no-deps --upgrade --force-reinstall \
