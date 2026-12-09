@@ -1,5 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+host_parent_dir="$(dirname -- "$script_dir")"
+
 WEIGHT_PATH="${WEIGHT_PATH:-}"
 WEIGHT_CONTAINER_PATH="/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8"
+CONTAINER_NAME="sglang-kda-opt"
 
 if [[ -z "$WEIGHT_PATH" ]]; then
     echo "Error: set WEIGHT_PATH to the host weight directory before starting." >&2
@@ -13,7 +20,7 @@ if [[ ! -d "$WEIGHT_PATH" ]]; then
 fi
 
 docker run -itd \
-    --name sglang-kda-opt \
+    --name "$CONTAINER_NAME" \
     --shm-size=32g \
     --privileged=true \
     --net=host \
@@ -27,7 +34,15 @@ docker run -itd \
     -v /var/log/npu/:/usr/slog \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
     -v ~/.cache/:/root/.cache/ \
-    -v /home/glm:/home/glm \
+    -v /mnt/output:/mnt/output \
     -v "$WEIGHT_PATH:$WEIGHT_CONTAINER_PATH" \
+    -v "$host_parent_dir:/workspace" \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063
+
+docker exec "$CONTAINER_NAME" bash -lc \
+    'PYTHON_BIN=python3 \
+     DSL_TARGET=/home/glm/dsl-deps-085 \
+     MOONCAKE_TARGET=/home/glm/mooncake-deps-0311 \
+     DSL_PATCH=/workspace/cannbot-dsl-kda.patch \
+     /workspace/ottScript/install_whl.sh'

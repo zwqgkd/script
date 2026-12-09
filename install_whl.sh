@@ -4,9 +4,9 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root_dir="$(dirname -- "$script_dir")"
 wheel_dir="$root_dir/whl"
-dsl_target="$root_dir/dsl-deps-085"
-mooncake_target="$root_dir/mooncake-deps-0311"
-dsl_patch="$root_dir/cannbot-dsl-kda.patch"
+dsl_target="${DSL_TARGET:-$root_dir/dsl-deps-085}"
+mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps-0311}"
+dsl_patch="${DSL_PATCH:-$root_dir/cannbot-dsl-kda.patch}"
 python_bin="${PYTHON_BIN:-python3}"
 
 "$python_bin" - <<'PY'
