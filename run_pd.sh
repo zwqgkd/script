@@ -14,13 +14,6 @@ PREFILL_NCCL_PORT="${PREFILL_NCCL_PORT:-29501}"
 DECODE_NCCL_PORT="${DECODE_NCCL_PORT:-29502}"
 BOOTSTRAP_PORT="${BOOTSTRAP_PORT:-8998}"
 
-# Ascend 950/A5 的 MoE 集合通信配置。可通过环境变量覆盖 JSON，便于回退
-# 到 fullmesh 或切换 Prefill 的通信路径。
-MOE_ASCEND_OPS_CONFIG="${MOE_ASCEND_OPS_CONFIG:-}"
-if [[ -z "$MOE_ASCEND_OPS_CONFIG" ]]; then
-  MOE_ASCEND_OPS_CONFIG='{"prefill":"alltoallv","decode":"low_latency","ll_dispatch_alg":"ccu","ll_combine_alg":"ccu"}'
-fi
-
 # P、D 共用的运行环境。
 setup_worker_env() {
   source "${RUN_DIR:-$SCRIPT_DIR}/env.sh"
@@ -30,15 +23,10 @@ setup_worker_env() {
   export SGLANG_OPT_USE_TILELANG_MHC_PRE=False
   export SGLANG_OPT_USE_TILELANG_MHC_POST=False
   unset ASCEND_LAUNCH_BLOCKING
-  export SGLANG_TORCH_PROFILER_DIR="$1"
   export SGLANG_PROFILE_WITH_STACK=False
   export SGLANG_PROFILE_RECORD_SHAPES=True
-  export SGLANG_ASCEND_FLASH_KDA=1 #kda开关
   export HCCL_SOCKET_IFNAME=lo
   export GLOO_SOCKET_IFNAME=lo
-  # CANN 9.2/Ascend 950 的 CCU 调度模式；只对支持 CCU 的 A5 生效。
-  export HCCL_OP_EXPANSION_MODE="${HCCL_OP_EXPANSION_MODE:-CCU_SCHED}"
-  echo "A5 CCU: HCCL_OP_EXPANSION_MODE=${HCCL_OP_EXPANSION_MODE}, MOE_ASCEND_OPS_CONFIG=${MOE_ASCEND_OPS_CONFIG}"
 }
 
 # P、D 共用的 SGLang 参数。传输和角色参数由各模式通过 "$@" 补充。
@@ -54,7 +42,6 @@ launch_worker() {
     --served-model-name GLM-5.3-Flash \
     --tp-size 4 --pp-size 1 --nnodes 1 \
     --moe-a2a-backend ascend_ops \
-    --moe-ascend-ops-config "$MOE_ASCEND_OPS_CONFIG" \
     --chunked-prefill-size ${chunk} --max-prefill-tokens ${chunk} \
     --max-running-requests ${max_running} \
     --page-size 128 --mamba-track-interval 512 \
@@ -78,7 +65,7 @@ PD_TRANSFER_ARGS=(
 
 # Prefill 专用参数。纯 P 使用普通单服务模式，请求需限制为 1 个输出 token。
 run_prefill() {
-  local chunk=16384 max_running=32
+  local chunk=16384 max_running=16
   local -a disaggregation_args=()
 
   if [[ "$MODE" == prefill ]]; then
@@ -86,11 +73,12 @@ run_prefill() {
   fi
 
   export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
-  setup_worker_env "${PROFILE_ROOT:-/home/glm/output/prefill/profile}"
+  export SGLANG_ASCEND_FLASH_KDA=1 #kda开关
+  setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
-    --moe-dense-tp-size 1
+    --moe-dense-tp-size 1 \
     --mem-fraction-static 0.85 \
     --nccl-port "${PREFILL_NCCL_PORT}" \
     --enable-prefill-cp --attn-cp-size 4 --cp-strategy interleave \
@@ -100,7 +88,7 @@ run_prefill() {
 
 # Decode 专用参数。纯 D 使用 fake KV 传输，默认复用 0–3 号卡。
 run_decode() {
-  local chunk=16384 max_running=48
+  local chunk=16384 max_running=16
   local default_devices=4,5,6,7
   local -a disaggregation_args=(--disaggregation-mode decode)
 
@@ -112,11 +100,11 @@ run_decode() {
   fi
 
   export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
-  setup_worker_env "${PROFILE_ROOT:-/home/glm/output/decode/profile}"
+  setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
-    --mem-fraction-static 0.90 \
+    --mem-fraction-static 0.88 \
     --nccl-port "${DECODE_NCCL_PORT}" \
     --host "${DECODE_HOST}" \
     --port "${DECODE_PORT:-30002}"
