@@ -21,4 +21,4 @@ export no_proxy=127.0.0.1,localhost
 export NO_PROXY=$no_proxy
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
-export CANNBOTDSL_NATIVE_BINARY_MODE=off
+# export CANNBOTDSL_NATIVE_BINARY_MODE=off

@@ -41,7 +41,6 @@ launch_worker() {
     --device npu --attention-backend ascend --trust-remote-code \
     --served-model-name GLM-5.3-Flash \
     --tp-size 4 --pp-size 1 --nnodes 1 \
-    --moe-a2a-backend ascend_ops \
     --chunked-prefill-size ${chunk} --max-prefill-tokens ${chunk} \
     --max-running-requests ${max_running} \
     --page-size 128 --mamba-track-interval 512 \
