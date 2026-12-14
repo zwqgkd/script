@@ -16,6 +16,10 @@ CONTAINER_WORKSPACE="${CONTAINER_WORKSPACE:-/workspace}"
 if [[ -z "${PYTHON_BIN:-}" ]]; then
     if [[ -x "$WORKSPACE/.python3.12.15/bin/python3.12" ]]; then
         PYTHON_BIN="$WORKSPACE/.python3.12.15/bin/python3.12"
+    elif command -v python3.12 >/dev/null 2>&1; then
+        PYTHON_BIN=python3.12
+    elif [[ -x "$HOME/miniconda3/bin/python3.12" ]]; then
+        PYTHON_BIN="$HOME/miniconda3/bin/python3.12"
     else
         PYTHON_BIN=python3
     fi
@@ -42,6 +46,14 @@ cd -- "$ROOT"
 {
     printf 'Workspace: %s\nPython: %s\nLog: %s\n' "$WORKSPACE" "$PYTHON_BIN" "$LOG_FILE"
     "$PYTHON_BIN" --version
+    "$PYTHON_BIN" -c 'import sys; assert sys.version_info[:2] == (3, 12), "Host Python 3.12 is required"'
+    host_arch="$(uname -m)"
+    container_arch="$(docker exec "$CONTAINER_NAME" uname -m)"
+    [[ "$host_arch" == "$container_arch" ]] || {
+        printf 'Host architecture %s differs from container architecture %s; host-downloaded wheels would be incompatible.\n' "$host_arch" "$container_arch" >&2
+        exit 1
+    }
+    printf 'Architecture: %s\n' "$host_arch"
 
     printf '\n[1/4] Downloading and verifying repository dependencies...\n'
     if (( ! PYTHON_ONLY )); then
@@ -72,8 +84,9 @@ cd -- "$ROOT"
             mv -- "$dest.part" "$dest"
         done
         container_debs="$CONTAINER_WORKSPACE/ops-transformer/third_party/debs"
-        docker exec --user 0 "$CONTAINER_NAME" dpkg -i \
-            "$container_debs/$sigsegv_deb" "$container_debs/$gawk_deb"
+        # gawk Pre-Depends on a configured libsigsegv2, so install them separately.
+        docker exec --user 0 "$CONTAINER_NAME" dpkg -i "$container_debs/$sigsegv_deb"
+        docker exec --user 0 "$CONTAINER_NAME" dpkg -i "$container_debs/$gawk_deb"
         docker exec "$CONTAINER_NAME" gawk --version >/dev/null
     fi
     # The host's interpreter and absolute paths are not portable into the container.
@@ -85,23 +98,37 @@ cd -- "$ROOT"
         if [[ ! -f "$venv_dir/pyvenv.cfg" ]]; then
             python3 -m venv --system-site-packages "$venv_dir"
         fi
-        "$venv_dir/bin/python3" -c "import sys; assert sys.version_info[:3] == (3, 12, 15); print(sys.executable)"
+        "$venv_dir/bin/python3" -c "import sys; assert sys.version_info[:2] == (3, 12); print(sys.executable)"
     ' bash "$CONTAINER_WORKSPACE"
     [[ -f "$VENV/pyvenv.cfg" ]] || { echo "The container workspace must mount $WORKSPACE" >&2; exit 1; }
 
     printf '\n[3/4] Downloading Python requirements...\n'
-    "$PYTHON_BIN" -m pip --disable-pip-version-check download \
-        --only-binary=:all: \
-        --python-version 3.12 \
-        --dest "$WHEEL_DIR" \
-        --find-links="$WHEEL_DIR" \
-        -r requirements.txt -r torch_extension/requirements.txt \
-        'scipy==1.14.1' 'ml-dtypes<0.6.0' build ninja packaging setuptools wheel
+    torch_requirements="$WHEEL_DIR/torch_extension_requirements.txt"
+    # The packages in this file are on PyPI; avoid querying the PyTorch extra index.
+    sed '/^[[:space:]]*--extra-index-url[[:space:]]/d' \
+        torch_extension/requirements.txt > "$torch_requirements"
+    for attempt in 1 2 3; do
+        if "$PYTHON_BIN" -m pip --disable-pip-version-check download \
+            --only-binary=:all: --timeout 30 --retries 3 \
+            --python-version 3.12 \
+            --dest "$WHEEL_DIR" \
+            --find-links="$WHEEL_DIR" \
+            -r requirements.txt -r "$torch_requirements" \
+            'scipy==1.14.1' 'ml-dtypes<0.6.0' build ninja packaging setuptools wheel; then
+            break
+        fi
+        if (( attempt == 3 )); then
+            echo 'Failed to download Python requirements after 3 attempts.' >&2
+            exit 1
+        fi
+        printf 'Dependency download failed (attempt %s/3); retrying...\n' "$attempt" >&2
+        sleep 3
+    done
 
     printf '\n[4/4] Installing dependencies into the shared .venv_ops_trans from the host...\n'
     "$PYTHON_BIN" -m pip install --no-index --find-links="$WHEEL_DIR" \
         --target "$VENV/lib/python3.12/site-packages" --upgrade --no-compile \
-        -r requirements.txt -r torch_extension/requirements.txt \
+        -r requirements.txt -r "$torch_requirements" \
         'scipy==1.14.1' 'ml-dtypes<0.6.0' build ninja packaging setuptools wheel
     # cannbot-dsl is already provided by dsl-deps; do not install another copy.
     docker exec "$CONTAINER_NAME" env \
