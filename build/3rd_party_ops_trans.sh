@@ -7,6 +7,21 @@ ROOT="$(cd -- "$SCRIPT_DIR/../../ops-transformer" && pwd -P)"
 
 if [[ -f "$ROOT/scripts/download_3rd_party.sh" ]]; then
   bash "$ROOT/scripts/download_3rd_party.sh"
+else
+  # MegaMoE needs this exact cache directory when the container is offline.
+  tag="$(sed -n 's/^set(OPTENSOR_TAG_ID \([^)]*\)).*/\1/p' "$ROOT/cmake/third_party/ops-tensor.cmake")"
+  [[ -n "$tag" ]] || { echo "Missing OPTENSOR_TAG_ID" >&2; exit 1; }
+  cache="$ROOT/third_party/ops-tensor-$tag"
+  if [[ ! -d "$cache/.git" ]]; then
+    mkdir -p "$cache"
+    git -C "$cache" init -q
+    git -C "$cache" remote add origin https://gitcode.com/cann/ops-tensor.git
+  fi
+  if ! git -C "$cache" cat-file -e "$tag^{commit}" 2>/dev/null; then
+    git -C "$cache" fetch --depth 1 origin "$tag"
+  fi
+  git -C "$cache" checkout --detach "$tag"
+  git -C "$cache" submodule update --init --recursive --depth 1
 fi
 
 case "$(uname -m)" in
