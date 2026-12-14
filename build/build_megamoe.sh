@@ -11,6 +11,12 @@ export PYTHONPATH="/workspace/dsl-deps${PYTHONPATH:+:$PYTHONPATH}"
 export PIP_NO_INDEX=1
 export PIP_FIND_LINKS="$PWD/third_party/wheels"
 
+if ! command -v gawk >/dev/null; then
+    arch="$(dpkg --print-architecture)"
+    dpkg -i "third_party/debs/libsigsegv2_2.13-1ubuntu3_$arch.deb"
+    dpkg -i "third_party/debs/gawk_5.1.0-1ubuntu0.2_$arch.deb"
+fi
+
 mkdir -p /workspace/output/log
 set -o pipefail
 

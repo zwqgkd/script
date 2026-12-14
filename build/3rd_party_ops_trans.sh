@@ -5,7 +5,29 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd -- "$SCRIPT_DIR/../../ops-transformer" && pwd -P)"
 
-bash "$ROOT/scripts/download_3rd_party.sh"
+if [[ -f "$ROOT/scripts/download_3rd_party.sh" ]]; then
+  bash "$ROOT/scripts/download_3rd_party.sh"
+fi
+
+case "$(uname -m)" in
+  x86_64) deb_arch=amd64; ubuntu=https://archive.ubuntu.com/ubuntu ;;
+  aarch64) deb_arch=arm64; ubuntu=https://ports.ubuntu.com/ubuntu-ports ;;
+  *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+deb_dir="$ROOT/third_party/debs"
+mkdir -p "$deb_dir"
+for pkg in \
+  "libs/libsigsegv/libsigsegv2_2.13-1ubuntu3_$deb_arch.deb" \
+  "g/gawk/gawk_5.1.0-1ubuntu0.2_$deb_arch.deb"; do
+  dest="$deb_dir/${pkg##*/}"
+  if [[ ! -f "$dest" ]]; then
+    curl --fail --location --retry 3 --connect-timeout 30 --max-time 180 \
+      --output "$dest.part" "$ubuntu/pool/main/$pkg"
+    mv "$dest.part" "$dest"
+  fi
+done
+
 python3 -m pip download --only-binary=:all: --python-version 3.12 \
   --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
   --dest "$ROOT/third_party/wheels" 'setuptools>=40.8.0' wheel
