@@ -13,6 +13,12 @@ export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/flash_kda_transformer/op_api/li
 export ASCEND_CUSTOM_OPP_PATH="$ASCEND_OPP_PATH/vendors/megamoe_transformer${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
 export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/megamoe_transformer/op_api/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
+# index_put_v2
+if [ -d "$ASCEND_OPP_PATH/vendors/indexput_fix_nn" ]; then
+    export ASCEND_CUSTOM_OPP_PATH="$ASCEND_OPP_PATH/vendors/indexput_fix_nn${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
+    export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/indexput_fix_nn/op_api/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
 export TASK_QUEUE_ENABLE=0 HCCL_BUFFSIZE=1024
 export PYTHONPATH="$MY_SGLANG_PATH:$MY_MOONCAKE_PATH:$MY_DSL_PATH${PYTHONPATH:+:$PYTHONPATH}"
 export MAX_JOBS=16
