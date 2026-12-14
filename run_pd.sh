@@ -29,6 +29,18 @@ setup_worker_env() {
   export GLOO_SOCKET_IFNAME=lo
 }
 
+# 根据 MegaMoE 开关构造参数，避免在续行命令中插入注释。
+setup_megamoe_args() {
+  MEGAMOE_ARGS=()
+  if [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
+    MEGAMOE_ARGS=(
+      --ep-size 4
+      --moe-a2a-backend ascend_ops
+      --disable-shared-experts-fusion
+    )
+  fi
+}
+
 # P、D 共用的 SGLang 参数。传输和角色参数由各模式通过 "$@" 补充。
 launch_worker() {
   local chunk="$1"
@@ -72,11 +84,17 @@ run_prefill() {
   fi
 
   export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
-  export SGLANG_ASCEND_FLASH_KDA=1 #kda开关
   setup_worker_env
+
+  # kda
+  export SGLANG_ASCEND_FLASH_KDA=1
+  # megamoe
+  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-1}"
+  setup_megamoe_args
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
+    "${MEGAMOE_ARGS[@]}" \
     --moe-dense-tp-size 1 \
     --mem-fraction-static 0.85 \
     --nccl-port "${PREFILL_NCCL_PORT}" \

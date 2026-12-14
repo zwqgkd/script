@@ -1,5 +1,4 @@
 MY_SGLANG_PATH="${MY_SGLANG_PATH:-/workspace/sglang/python}"
-MY_TRANSFORMER_PATH="${MY_TRANSFORMER_PATH:-/workspace/ops-transformer}"
 MY_MOONCAKE_PATH="${MY_MOONCAKE_PATH:-/workspace/mooncake-deps}"
 MY_DSL_PATH="${MY_DSL_PATH:-/workspace/dsl-deps}"
 
@@ -10,8 +9,12 @@ source /usr/local/Ascend/cann/set_env.sh
 export ASCEND_CUSTOM_OPP_PATH="$ASCEND_OPP_PATH/vendors/flash_kda_transformer${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
 export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/flash_kda_transformer/op_api/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
+# mega_moe
+export ASCEND_CUSTOM_OPP_PATH="$ASCEND_OPP_PATH/vendors/megamoe_transformer${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
+export LD_LIBRARY_PATH="$ASCEND_OPP_PATH/vendors/megamoe_transformer/op_api/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
 export TASK_QUEUE_ENABLE=0 HCCL_BUFFSIZE=1024
-export PYTHONPATH="$MY_SGLANG_PATH:$MY_TRANSFORMER_PATH:$MY_MOONCAKE_PATH:$MY_DSL_PATH${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$MY_SGLANG_PATH:$MY_MOONCAKE_PATH:$MY_DSL_PATH${PYTHONPATH:+:$PYTHONPATH}"
 export MAX_JOBS=16
 export TORCHDYNAMO_DISABLE=1
 
