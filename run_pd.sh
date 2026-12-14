@@ -96,6 +96,7 @@ run_prefill() {
     "${disaggregation_args[@]}" \
     "${MEGAMOE_ARGS[@]}" \
     --moe-dense-tp-size 1 \
+    --kda-o-proj-tp-size 1 \
     --mem-fraction-static 0.85 \
     --nccl-port "${PREFILL_NCCL_PORT}" \
     --enable-prefill-cp --attn-cp-size 4 --cp-strategy interleave \
