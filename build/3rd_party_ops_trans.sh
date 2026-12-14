@@ -8,7 +8,27 @@ ROOT="$(cd -- "$SCRIPT_DIR/../../ops-transformer" && pwd -P)"
 if [[ -f "$ROOT/scripts/download_3rd_party.sh" ]]; then
   bash "$ROOT/scripts/download_3rd_party.sh"
 else
-  # MegaMoE needs this exact cache directory when the container is offline.
+  # MegaMoE's downloader saves archives beside itself; CMake reads third_party/pkg.
+  if [[ ! -f "$ROOT/third_party/makeself/makeself.sh" || ! -d "$ROOT/third_party/eigen" ]]; then
+    if ! python3 "$ROOT/scripts/tools/third_lib_download.py"; then
+      echo "Third-party download failed; copy a populated third_party cache from a connected host." >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/third_party/pkg"
+    for file in \
+      googletest-1.14.0.tar.gz include.zip \
+      makeself-release-2.5.0-patch1.tar.gz pybind11-2.13.6.tar.gz \
+      eigen-5.0.0.tar.gz protobuf-25.1.tar.gz \
+      abseil-cpp-20230802.1.tar.gz; do
+      cp "$ROOT/scripts/tools/$file" "$ROOT/third_party/pkg/$file"
+    done
+    if [[ ! -e "$ROOT/third_party/opbase" ]]; then
+      [[ -d "$ROOT/scripts/tools/opbase/.git" ]] || { echo "Missing opbase source" >&2; exit 1; }
+      ln -s ../scripts/tools/opbase "$ROOT/third_party/opbase"
+    fi
+  fi
+
+  # The ops-tensor cache name includes the exact commit required by MegaMoE.
   tag="$(sed -n 's/^set(OPTENSOR_TAG_ID \([^)]*\)).*/\1/p' "$ROOT/cmake/third_party/ops-tensor.cmake")"
   [[ -n "$tag" ]] || { echo "Missing OPTENSOR_TAG_ID" >&2; exit 1; }
   cache="$ROOT/third_party/ops-tensor-$tag"
