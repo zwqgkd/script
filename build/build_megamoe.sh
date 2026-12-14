@@ -1,7 +1,11 @@
 set -e
 cd /workspace/ops-transformer
 source /usr/local/Ascend/cann/set_env.sh
-source /workspace/.venv_ops_trans/bin/activate
+VENV=/workspace/.venv_ops_trans_container
+if [[ ! -x "$VENV/bin/python3" ]]; then
+    python3 -m venv --system-site-packages "$VENV"
+fi
+source "$VENV/bin/activate"
 
 export PYTHONPATH="/workspace/dsl-deps${PYTHONPATH:+:$PYTHONPATH}"
 export PIP_NO_INDEX=1
