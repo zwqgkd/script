@@ -16,14 +16,29 @@ BOOTSTRAP_PORT="${BOOTSTRAP_PORT:-8998}"
 
 MODE="${1:-}"
 
+# KV transfer arguments shared by real PD modes; pure modes do not use them.
+PD_TRANSFER_ARGS=(
+  --disaggregation-transfer-backend mooncake
+  --disaggregation-ib-device mlx5_bond_2
+  --disaggregation-bootstrap-port "$BOOTSTRAP_PORT"
+)
+
+# Build MegaMoE arguments for the prefill worker.
+MEGA_MOE_ARGS=(
+  --moe-a2a-backend ascend_ops
+  --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "low_latency"}'
+  --enable-eplb
+  --expert-distribution-recorder-mode stat
+  --eplb-rebalance-num-iterations 64
+  --expert-distribution-recorder-buffer-size 32
+)
+
 # Set Prefill operator switches before MTP arguments are built.
 if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
   # Enable Ascend Flash KDA.
   export SGLANG_ASCEND_FLASH_KDA=1
   # OTT MegaMoE is enabled by default; set to 0 to disable it.
-  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-1}"
-  # Hisi MegaMoE is disabled by default; set to 1 to enable it.
-  export SGLANG_NPU_HISI_MEGA_MOE="${SGLANG_NPU_HISI_MEGA_MOE:-0}"
+  export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
 fi
 
 # Runtime environment shared by Prefill and Decode.
@@ -41,35 +56,6 @@ setup_worker_env() {
   export GLOO_SOCKET_IFNAME=lo
 }
 
-# Build arguments from the MegaMoE switches; avoid comments inside continued commands.
-setup_ott_megamoe_args() {
-  OTT_MEGA_MOE_ARGS=()
-  if [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
-    OTT_MEGA_MOE_ARGS=(
-      --ep-size 4 
-      --moe-a2a-backend ascend_ops
-      --disable-shared-experts-fusion
-      --enable-eplb
-      --expert-distribution-recorder-mode stat
-      --eplb-rebalance-num-iterations 64
-      --expert-distribution-recorder-buffer-size 32
-    )
-  fi
-}
-
-setup_hisi_megamoe_args(){
-  HISI_MEGA_MOE_ARGS=()
-  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
-    HISI_MEGA_MOE_ARGS=(
-      --moe-a2a-backend ascend_ops
-      --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "low_latency"}'
-      --enable-eplb
-      --expert-distribution-recorder-mode stat
-      --eplb-rebalance-num-iterations 64
-      --expert-distribution-recorder-buffer-size 32
-    )
-  fi
-}
 
 # Shared SGLang arguments. Each mode supplies transport and role arguments via "$@".
 launch_worker() {
@@ -97,17 +83,10 @@ launch_worker() {
     "$@"
 }
 
-# KV transfer arguments shared by real PD modes; pure modes do not use them.
-PD_TRANSFER_ARGS=(
-  --disaggregation-transfer-backend mooncake
-  --disaggregation-ib-device mlx5_bond_2
-  --disaggregation-bootstrap-port "$BOOTSTRAP_PORT"
-)
-
 # Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
   local chunk=16384 max_running=16
-  local -a disaggregation_args=() megamoe_args=()
+  local -a disaggregation_args=()
 
   if [[ "$MODE" == prefill ]]; then
     disaggregation_args=(--disaggregation-mode prefill "${PD_TRANSFER_ARGS[@]}")
@@ -116,18 +95,9 @@ run_prefill() {
   export ASCEND_RT_VISIBLE_DEVICE="0,1,2,3"
   setup_worker_env
 
-  # Build MegaMoE arguments for the prefill worker.
-  setup_ott_megamoe_args
-  setup_hisi_megamoe_args
-  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
-    megamoe_args=("${HISI_MEGA_MOE_ARGS[@]}")
-  elif [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
-    megamoe_args=("${OTT_MEGA_MOE_ARGS[@]}")
-  fi
-
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
-    "${megamoe_args[@]}" \
+    "${MEGA_MOE_ARGS[@]}" \
     --moe-dense-tp-size 1 \
     --kda-o-proj-tp-size 1 \
     --mem-fraction-static 0.87 \
@@ -139,7 +109,7 @@ run_prefill() {
 
 # Decode-specific arguments. Pure Decode uses fake KV transfer and defaults to devices 0–3.
 run_decode() {
-  local chunk=16384 max_running=16
+  local chunk=16384 max_running=16 default_devices=4,5,6,7
   local -a disaggregation_args=(--disaggregation-mode decode)
 
   if [[ "$MODE" == pure-decode ]]; then
@@ -149,7 +119,7 @@ run_decode() {
     disaggregation_args+=("${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICE="4,5,6,7"
+  export ASCEND_RT_VISIBLE_DEVICE="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
   setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
@@ -199,9 +169,8 @@ Environment variables (defaults are shown in parentheses):
   RUN_DIR                    Directory containing env.sh; defaults to the script directory.
 
 Prefill operator switches:
-  SGLANG_ASCEND_FLASH_KDA    Always enabled for Prefill.
-  SGLANG_NPU_GLM_MEGA_MOE    OTT MegaMoE; enabled by default (1); set to 0 to disable.
-  SGLANG_NPU_HISI_MEGA_MOE   Hisi MegaMoE; disabled by default (0); set to 1 to enable.
+  SGLANG_ASCEND_FLASH_KDA      Always enabled for Prefill.
+  SGLANG_NPU_USE_MEGA_MOE_XQL  OTT MegaMoE; enabled by default (1); set to 0 to disable.
   If both OTT and Hisi are enabled, Hisi takes precedence.
 
 Real PD mode requires starting Prefill, Decode, and Router separately.
@@ -240,8 +209,7 @@ if (( ENABLE_MTP )); then
     --speculative-eagle-topk 1
     --speculative-num-draft-tokens 6
   )
-  if [[ "$MODE" == "prefill" || "$MODE" == "pure-prefill" ]] &&
-    [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
+  if [[ "$MODE" == "prefill" || "$MODE" == "pure-prefill" ]]; then
     MTP_ARGS+=(--speculative-moe-a2a-backend ascend_ops)
   fi
   echo "MTP: ENABLED"
