@@ -51,7 +51,7 @@ setup_ott_megamoe_args() {
       --enable-eplb
       --expert-distribution-recorder-mode stat
       --eplb-rebalance-num-iterations 64
-      --export-distribution-recorder-buffer-size 32
+      --expert-distribution-recorder-buffer-size 32
     )
   fi
 }
@@ -61,11 +61,11 @@ setup_hisi_megamoe_args(){
   if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
     MEGAMOE_ARGS=(
       --moe-a2a-backend ascend_ops
-      --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "latancy"}'
+      --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "low_latency"}'
       --enable-eplb
       --expert-distribution-recorder-mode stat
       --eplb-rebalance-num-iterations 64
-      --export-distribution-recorder-buffer-size 32
+      --expert-distribution-recorder-buffer-size 32
     )
   fi
 }
