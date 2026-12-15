@@ -20,14 +20,13 @@ trap 'rm -rf -- "$context_dir"' EXIT
 
 mkdir -p "$context_dir/$script_root/build" "$context_dir/$script_root/patch" \
     "$context_dir/sglang" "$context_dir/ops-nn" \
-    "$context_dir/ops-transformer-kda" "$context_dir/ops-transformer/torch_extension"
+    "$context_dir/ops-transformer/torch_extension"
 cp "$image_dir/Dockerfile" "$context_dir/Dockerfile"
 cp "$workspace_dir/$script_root/"{install_whl.sh,run_pd.sh,env.sh} "$context_dir/$script_root/"
 cp "$workspace_dir/$script_root/patch/cannbot-dsl-kda.patch" "$context_dir/$script_root/patch/"
 cp "$workspace_dir/$script_root/build/"{install_index_put_v2.sh,install_kda.sh,install_megamoe.sh} "$context_dir/$script_root/build/"
 cp -R "$workspace_dir/sglang/python" "$context_dir/sglang/"
 cp -R "$workspace_dir/ops-nn/build_out" "$context_dir/ops-nn/"
-cp -R "$workspace_dir/ops-transformer-kda/build_out" "$context_dir/ops-transformer-kda/"
 cp -R "$workspace_dir/ops-transformer/build_out" "$context_dir/ops-transformer/"
 cp -R "$workspace_dir/ops-transformer/torch_extension/dist" "$context_dir/ops-transformer/torch_extension/"
 

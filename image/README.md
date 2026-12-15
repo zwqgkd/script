@@ -9,8 +9,7 @@ workspace/
   script/ or ottScript/      # this repository; the build script detects its name
   sglang/python/             # the tested SGLang source
   ops-nn/build_out/          # index_put_v2 .run package
-  ops-transformer-kda/build_out/  # Flash KDA .run and .whl
-  ops-transformer/build_out/      # MegaMoE .run package
+  ops-transformer/build_out/      # Flash KDA and MegaMoE .run packages; Flash KDA .whl
   ops-transformer/torch_extension/dist/  # MegaMoE .whl
 ```
 

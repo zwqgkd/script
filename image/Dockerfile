@@ -7,7 +7,7 @@ COPY ${SCRIPT_ROOT}/install_whl.sh /workspace/build-inputs/${SCRIPT_ROOT}/instal
 COPY ${SCRIPT_ROOT}/patch/cannbot-dsl-kda.patch /workspace/build-inputs/${SCRIPT_ROOT}/patch/cannbot-dsl-kda.patch
 COPY ${SCRIPT_ROOT}/build/install_index_put_v2.sh ${SCRIPT_ROOT}/build/install_kda.sh ${SCRIPT_ROOT}/build/install_megamoe.sh /workspace/build-inputs/${SCRIPT_ROOT}/build/
 COPY ops-nn/build_out/cann-ops-nn-indexput_fix_linux-*.run /workspace/build-inputs/ops-nn/build_out/
-COPY ops-transformer-kda/build_out/cann-ops-transformer-flash_kda_linux-*.run ops-transformer-kda/build_out/cann_ops_transformer_flash_kda-*.whl /workspace/build-inputs/ops-transformer-kda/build_out/
+COPY ops-transformer/build_out/cann-ops-transformer-flash_kda_linux-*.run ops-transformer/build_out/cann_ops_transformer_flash_kda-*.whl /workspace/build-inputs/ops-transformer/build_out/
 COPY ops-transformer/build_out/cann-ops-transformer-megamoe_linux-*.run /workspace/build-inputs/ops-transformer/build_out/
 COPY ops-transformer/torch_extension/dist/npu_ops_transformer-*.whl /workspace/build-inputs/ops-transformer/torch_extension/dist/
 
@@ -17,7 +17,7 @@ RUN WHEEL_SOURCE=online \
     bash "/workspace/build-inputs/${SCRIPT_ROOT}/install_whl.sh" && \
     OPS_NN_ROOT=/workspace/build-inputs/ops-nn \
     bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_index_put_v2.sh" && \
-    OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer-kda \
+    OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer \
     PYTHON_INSTALL_TARGET=/workspace/runtime-python \
     bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_kda.sh" && \
     OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer \
