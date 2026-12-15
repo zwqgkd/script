@@ -1,0 +1,23 @@
+--- a/cannbotdsl/core/compiler/torch_npu_integration.py
++++ b/cannbotdsl/core/compiler/torch_npu_integration.py
+@@ -443,10 +443,19 @@
+         except Exception as error:
+             raise RuntimeError("TorchNPU FRACTAL_NZ validation requires Format.FRACTAL_NZ") from error
+         layouts = []
++        # Several slots can refer to the same exact tensor. Reuse its format
++        # query within this invocation, and still check each slot contract.
++        exact_tensor_formats = {}
+         for index, (name, tensor) in enumerate(tensors):
+             expected_contract = None if expected_contracts is None else expected_contracts[index]
+             expected = None if expected_contract is None else getattr(expected_contract, "storage_encoding", None)
+-            actual_format = self._format(tensor, name=name)
++            if type(tensor) is self._torch.Tensor:
++                key = id(tensor)
++                if key not in exact_tensor_formats:
++                    exact_tensor_formats[key] = self._format(tensor, name=name)
++                actual_format = exact_tensor_formats[key]
++            else:
++                actual_format = self._format(tensor, name=name)
+             if actual_format in accepted:
+                 if expected is not None:
+                     raise BufferError(

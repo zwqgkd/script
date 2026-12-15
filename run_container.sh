@@ -47,5 +47,4 @@ docker exec -e http_proxy -e https_proxy -e ftp_proxy "$CONTAINER_NAME" bash -lc
     'PYTHON_BIN=python3 \
      DSL_TARGET=/workspace/dsl-deps \
      MOONCAKE_TARGET=/workspace/mooncake-deps \
-     DSL_PATCH=/workspace/cannbot-dsl-kda.patch \
      /workspace/script/install_whl.sh'

@@ -12,8 +12,9 @@ workspace/
   ops-transformer-kda/build_out/  # Flash KDA .run and .whl
   ops-transformer/build_out/      # MegaMoE .run package
   ops-transformer/torch_extension/dist/  # MegaMoE .whl
-  cannbot-dsl-kda.patch
 ```
+
+The DSL patch is included in this repository at `script/patch/cannbot-dsl-kda.patch` (or `ottScript/patch/cannbot-dsl-kda.patch`).
 
 Then run:
 

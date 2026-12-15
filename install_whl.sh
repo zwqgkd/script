@@ -5,7 +5,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root_dir="$(dirname -- "$script_dir")"
 dsl_target="${DSL_TARGET:-$root_dir/dsl-deps}"
 mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps}"
-dsl_patch="${DSL_PATCH:-$root_dir/cannbot-dsl-kda.patch}"
+dsl_patch="${DSL_PATCH:-$script_dir/patch/cannbot-dsl-kda.patch}"
 python_bin="${PYTHON_BIN:-python3}"
 wheel_source="${WHEEL_SOURCE:-online}"
 

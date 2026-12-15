@@ -3,6 +3,8 @@
 !script/run_pd.sh
 !script/env.sh
 !script/install_whl.sh
+!script/patch/
+!script/patch/cannbot-dsl-kda.patch
 !script/build/
 !script/build/install_index_put_v2.sh
 !script/build/install_kda.sh
@@ -11,6 +13,8 @@
 !ottScript/run_pd.sh
 !ottScript/env.sh
 !ottScript/install_whl.sh
+!ottScript/patch/
+!ottScript/patch/cannbot-dsl-kda.patch
 !ottScript/build/
 !ottScript/build/install_index_put_v2.sh
 !ottScript/build/install_kda.sh
@@ -31,7 +35,6 @@
 !ops-transformer/torch_extension/
 !ops-transformer/torch_extension/dist/
 !ops-transformer/torch_extension/dist/npu_ops_transformer-*.whl
-!cannbot-dsl-kda.patch
 **/.git
 **/.git/**
 **/__pycache__
