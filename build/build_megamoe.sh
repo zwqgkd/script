@@ -16,7 +16,7 @@ for required in \
     pkg/include.zip pkg/eigen-5.0.0.tar.gz \
     pkg/abseil-cpp-20230802.1.tar.gz pkg/protobuf-25.1.tar.gz \
     pkg/makeself-release-2.5.0-patch1.tar.gz \
-    opbase/include/op_common/log/log.h; do
+    opbase/pkg_inc/op_common/log/log.h; do
     [[ -s "$third_party_dir/$required" ]] || {
         echo "Missing mega_moe dependency: $third_party_dir/$required" >&2
         echo 'Run script/build/3rd_party_mega_moe.sh on the host first.' >&2
