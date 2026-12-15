@@ -1,5 +1,5 @@
 set -e
-cd /workspace/ops-nn
+cd "${OPS_NN_ROOT:-/workspace/ops-nn}"
 source /usr/local/Ascend/cann/set_env.sh
 
 mkdir -p /workspace/output/log

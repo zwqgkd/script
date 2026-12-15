@@ -1,5 +1,5 @@
 set -e
-cd /workspace/ops-transformer
+cd "${OPS_TRANSFORMER_ROOT:-/workspace/ops-transformer}"
 source /usr/local/Ascend/cann/set_env.sh
 
 mkdir -p /workspace/output/log

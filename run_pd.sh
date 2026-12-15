@@ -113,7 +113,7 @@ run_prefill() {
     disaggregation_args=(--disaggregation-mode prefill "${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
+  export ASCEND_RT_VISIBLE_DEVICE="0,1,2,3"
   setup_worker_env
 
   # Build MegaMoE arguments for the prefill worker.
@@ -130,7 +130,7 @@ run_prefill() {
     "${megamoe_args[@]}" \
     --moe-dense-tp-size 1 \
     --kda-o-proj-tp-size 1 \
-    --mem-fraction-static 0.85 \
+    --mem-fraction-static 0.87 \
     --nccl-port "${PREFILL_NCCL_PORT}" \
     --enable-prefill-cp --attn-cp-size 4 --cp-strategy interleave \
     --host "${PREFILL_HOST}" \
@@ -140,7 +140,6 @@ run_prefill() {
 # Decode-specific arguments. Pure Decode uses fake KV transfer and defaults to devices 0–3.
 run_decode() {
   local chunk=16384 max_running=16
-  local default_devices=4,5,6,7
   local -a disaggregation_args=(--disaggregation-mode decode)
 
   if [[ "$MODE" == pure-decode ]]; then
@@ -150,7 +149,7 @@ run_decode() {
     disaggregation_args+=("${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
+  export ASCEND_RT_VISIBLE_DEVICE="4,5,6,7"
   setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
@@ -241,7 +240,8 @@ if (( ENABLE_MTP )); then
     --speculative-eagle-topk 1
     --speculative-num-draft-tokens 6
   )
-  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
+  if [[ "$MODE" == "prefill" || "$MODE" == "pure-prefill" ]] &&
+    [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
     MTP_ARGS+=(--speculative-moe-a2a-backend ascend_ops)
   fi
   echo "MTP: ENABLED"
