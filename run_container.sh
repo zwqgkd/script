@@ -36,6 +36,7 @@ docker run --rm -itd \
     -v /usr/local/dcmi:/usr/local/dcmi \
     -v /var/log/npu/:/usr/slog \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+    -v /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro \
     -v ~/.cache/:/root/.cache/ \
     -v /mnt/output:/mnt/output \
     -v "$WEIGHT_PATH:$WEIGHT_CONTAINER_PATH" \
