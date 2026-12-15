@@ -14,7 +14,19 @@ PREFILL_NCCL_PORT="${PREFILL_NCCL_PORT:-29501}"
 DECODE_NCCL_PORT="${DECODE_NCCL_PORT:-29502}"
 BOOTSTRAP_PORT="${BOOTSTRAP_PORT:-8998}"
 
-# P、D 共用的运行环境。
+MODE="${1:-}"
+
+# Set Prefill operator switches before MTP arguments are built.
+if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
+  # Enable Ascend Flash KDA.
+  export SGLANG_ASCEND_FLASH_KDA=1
+  # OTT MegaMoE is disabled by default; set to 1 to enable it.
+  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-0}"
+  # Hisi MegaMoE is enabled by default; set to 0 to disable it.
+  export SGLANG_NPU_HISI_MEGA_MOE="${SGLANG_NPU_HISI_MEGA_MOE:-1}"
+fi
+
+# Runtime environment shared by Prefill and Decode.
 setup_worker_env() {
   source "${RUN_DIR:-$SCRIPT_DIR}/env.sh"
 
@@ -29,19 +41,36 @@ setup_worker_env() {
   export GLOO_SOCKET_IFNAME=lo
 }
 
-# 根据 MegaMoE 开关构造参数，避免在续行命令中插入注释。
-setup_megamoe_args() {
+# Build arguments from the MegaMoE switches; avoid comments inside continued commands.
+setup_ott_megamoe_args() {
   MEGAMOE_ARGS=()
   if [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
     MEGAMOE_ARGS=(
-      --ep-size 4
       --moe-a2a-backend ascend_ops
       --disable-shared-experts-fusion
+      --enable-eplb
+      --expert-distribution-recorder-mode stat
+      --eplb-rebalance-num-iterations 64
+      --export-distribution-recorder-buffer-size 32
     )
   fi
 }
 
-# P、D 共用的 SGLang 参数。传输和角色参数由各模式通过 "$@" 补充。
+setup_hisi_megamoe_args(){
+  MEGAMOE_ARGS=()
+  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
+    MEGAMOE_ARGS=(
+      --moe-a2a-backend ascend_ops
+      --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "latancy"}'
+      --enable-eplb
+      --expert-distribution-recorder-mode stat
+      --eplb-rebalance-num-iterations 64
+      --export-distribution-recorder-buffer-size 32
+    )
+  fi
+}
+
+# Shared SGLang arguments. Each mode supplies transport and role arguments via "$@".
 launch_worker() {
   local chunk="$1"
   local max_running="$2"
@@ -67,14 +96,14 @@ launch_worker() {
     "$@"
 }
 
-# 真实 PD 模式共用的 KV 传输参数；纯模式不使用。
+# KV transfer arguments shared by real PD modes; pure modes do not use them.
 PD_TRANSFER_ARGS=(
   --disaggregation-transfer-backend mooncake
   --disaggregation-ib-device mlx5_bond_2
   --disaggregation-bootstrap-port "$BOOTSTRAP_PORT"
 )
 
-# Prefill 专用参数。纯 P 使用普通单服务模式，请求需限制为 1 个输出 token。
+# Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
   local chunk=16384 max_running=16
   local -a disaggregation_args=()
@@ -86,11 +115,9 @@ run_prefill() {
   export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
   setup_worker_env
 
-  # kda
-  export SGLANG_ASCEND_FLASH_KDA=1
-  # megamoe
-  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-1}"
-  setup_megamoe_args
+  # Build MegaMoE arguments for the prefill worker.
+  setup_ott_megamoe_args
+  setup_hisi_megamoe_args
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
@@ -104,7 +131,7 @@ run_prefill() {
     --port "${PREFILL_PORT}"
 }
 
-# Decode 专用参数。纯 D 使用 fake KV 传输，默认复用 0–3 号卡。
+# Decode-specific arguments. Pure Decode uses fake KV transfer and defaults to devices 0–3.
 run_decode() {
   local chunk=16384 max_running=16
   local default_devices=4,5,6,7
@@ -128,7 +155,7 @@ run_decode() {
     --port "${DECODE_PORT:-30002}"
 }
 
-# Router 的 Worker 地址按 Prefill、Decode 顺序填写。
+# Specify Router worker URLs in Prefill, then Decode order.
 run_router() {
   exec sgl-router \
       --model-id GLM-5.3-Flash \
@@ -139,16 +166,54 @@ run_router() {
 }
 
 usage() {
-  echo "用法: bash $0 {prefill|decode|router|pure-prefill|pure-decode} [--no-mtp]"
-  echo "纯 P 请求需设置 max_tokens=1；纯 D 请求需提供 fake bootstrap 字段。"
+  printf 'Usage: bash %s <mode> [--no-mtp]\n\n' "${0##*/}"
+  cat <<'EOF'
+Modes:
+  prefill       Start the Prefill worker in real PD-disaggregation mode (Mooncake transfer).
+  decode        Start the Decode worker in real PD-disaggregation mode (Mooncake transfer).
+  router        Start sgl-router and route requests to the Prefill and Decode workers.
+  pure-prefill  Start a standalone Prefill worker without PD transfer; set max_tokens=1.
+  pure-decode   Start a Decode worker with fake KV transfer; provide fake bootstrap fields.
+
+Options:
+  --no-mtp      Disable MTP (speculative decoding) for worker modes; enabled by default.
+  -h, --help    Show this help.
+
+Environment variables (defaults are shown in parentheses):
+  MODEL_PATH                 Model directory
+                             (/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8)
+  PREFILL_HOST / DECODE_HOST / ROUTER_HOST
+                             Service bind addresses (127.0.0.1)
+  PREFILL_PORT / DECODE_PORT / ROUTER_PORT
+                             Service ports (30000 / 30002 / 8003)
+  PREFILL_NCCL_PORT          Prefill NCCL port (29501)
+  DECODE_NCCL_PORT           Decode NCCL port (29502)
+  BOOTSTRAP_PORT             Mooncake bootstrap port (8998)
+  ASCEND_RT_VISIBLE_DEVICES  NPU device IDs; defaults: Prefill 0,1,2,3,
+                             Decode 4,5,6,7, pure-decode 0,1,2,3.
+  RUN_DIR                    Directory containing env.sh; defaults to the script directory.
+
+Prefill operator switches:
+  SGLANG_ASCEND_FLASH_KDA    Always enabled for Prefill.
+  SGLANG_NPU_GLM_MEGA_MOE    OTT MegaMoE; disabled by default (0).
+  SGLANG_NPU_HISI_MEGA_MOE   Hisi MegaMoE; enabled by default (1); set to 0 to disable.
+  If both OTT and Hisi are enabled, the current argument setup gives Hisi precedence.
+
+Real PD mode requires starting Prefill, Decode, and Router separately.
+Services bind to localhost by default.
+EOF
 }
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
 
 if (( $# < 1 || $# > 2 )); then
   usage >&2
   exit 2
 fi
 
-MODE="$1"
 ENABLE_MTP=1
 
 if (( $# == 2 )); then
@@ -160,7 +225,7 @@ if (( $# == 2 )); then
   fi
 fi
 
-# 根据开关构造 MTP 参数
+# Build MTP arguments based on the switches.
 if (( ENABLE_MTP )); then
   MTP_ARGS=(
     --speculative-draft-model-path "$MODEL_PATH"
@@ -170,6 +235,9 @@ if (( ENABLE_MTP )); then
     --speculative-eagle-topk 1
     --speculative-num-draft-tokens 6
   )
+  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
+    MTP_ARGS+=(--speculative-moe-a2a-backend ascend_ops)
+  fi
   echo "MTP: ENABLED"
 else
   MTP_ARGS=()
@@ -180,7 +248,6 @@ case "$MODE" in
   prefill|pure-prefill) run_prefill ;;
   decode|pure-decode) run_decode ;;
   router) run_router ;;
-  -h|--help) usage ;;
   *)
     usage >&2
     exit 2
