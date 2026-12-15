@@ -1,6 +1,12 @@
+#!/usr/bin/env bash
 set -e
 cd "${OPS_TRANSFORMER_ROOT:-/workspace/ops-transformer}"
 source /usr/local/Ascend/cann/set_env.sh
+third_party_dir="$PWD/third_party"
+upstream="$PWD/scripts/download_3rd_party.sh"
+[[ -f "$upstream" ]] || { echo "Missing $upstream; check out the KDA branch first." >&2; exit 1; }
+bash "$upstream" --cann_3rd_lib_path="$third_party_dir"
+
 VENV=/workspace/.venv_ops_trans_container
 if [[ ! -x "$VENV/bin/python3" ]]; then
     python3 -m venv --system-site-packages "$VENV"
@@ -8,10 +14,11 @@ fi
 source "$VENV/bin/activate"
 
 export PYTHONPATH="/workspace/dsl-deps${PYTHONPATH:+:$PYTHONPATH}"
-export PIP_NO_INDEX=1
-export PIP_FIND_LINKS="$PWD/third_party/wheels"
+unset PIP_NO_INDEX PIP_FIND_LINKS
 
-third_party_dir="$PWD/third_party"
+python3 -m pip install --index-url "${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}" \
+    'setuptools>=40.8.0' wheel build packaging
+
 for required in \
     cmake-master-066.tar.gz json-3.12.0.tar.gz \
     eigen-5.0.0.tar.gz abseil-cpp-20230802.1.tar.gz \
@@ -22,7 +29,7 @@ for required in \
     catlass/.git/HEAD; do
     [[ -s "$third_party_dir/$required" ]] || {
         echo "Missing flash_kda dependency: $third_party_dir/$required" >&2
-        echo 'Run script/build/3rd_party_flash_kda.sh on the host first.' >&2
+        echo 'Dependency download did not produce the required file.' >&2
         exit 1
     }
 done
@@ -40,15 +47,3 @@ bash build.sh --pkg --soc=ascend950 \
     --ops=flash_kda --vendor_name=flash_kda -j16 \
     --cann_3rd_lib_path="$third_party_dir" \
     2>&1 | tee /workspace/output/log/flash_kda_build.log
-
-# Keep installable operator packages beside the script and repository directories.
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-ops_pkg_dir="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)/ops_pkg"
-mkdir -p "$ops_pkg_dir"
-shopt -s nullglob
-run_packages=(build_out/cann-ops-transformer-flash_kda_linux-*.run)
-(( ${#run_packages[@]} > 0 )) || { echo 'Operator .run package was not generated.' >&2; exit 1; }
-install -m 644 "${run_packages[@]}" "$ops_pkg_dir/"
-wheel_packages=(build_out/cann_ops_transformer_flash_kda-*.whl)
-(( ${#wheel_packages[@]} > 0 )) || { echo 'Operator .whl package was not generated.' >&2; exit 1; }
-install -m 644 "${wheel_packages[@]}" "$ops_pkg_dir/"

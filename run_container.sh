@@ -25,6 +25,9 @@ docker run --rm -itd \
     --privileged=true \
     --net=host \
     --env ASCEND_USE_FIA=1 \
+    --env http_proxy \
+    --env https_proxy \
+    --env ftp_proxy \
     -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
     -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware \
     -v /etc/ascend_install.info:/etc/ascend_install.info \
@@ -40,7 +43,7 @@ docker run --rm -itd \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063
 
-docker exec "$CONTAINER_NAME" bash -lc \
+docker exec -e http_proxy -e https_proxy -e ftp_proxy "$CONTAINER_NAME" bash -lc \
     'PYTHON_BIN=python3 \
      DSL_TARGET=/workspace/dsl-deps \
      MOONCAKE_TARGET=/workspace/mooncake-deps \

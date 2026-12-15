@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+set -e
 cd "${OPS_TRANSFORMER_ROOT:-/workspace/ops-transformer}"
 source /usr/local/Ascend/cann/set_env.sh
 set -o pipefail
