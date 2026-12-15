@@ -20,10 +20,10 @@ MODE="${1:-}"
 if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
   # Enable Ascend Flash KDA.
   export SGLANG_ASCEND_FLASH_KDA=1
-  # OTT MegaMoE is disabled by default; set to 1 to enable it.
-  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-0}"
-  # Hisi MegaMoE is enabled by default; set to 0 to disable it.
-  export SGLANG_NPU_HISI_MEGA_MOE="${SGLANG_NPU_HISI_MEGA_MOE:-1}"
+  # OTT MegaMoE is enabled by default; set to 0 to disable it.
+  export SGLANG_NPU_GLM_MEGA_MOE="${SGLANG_NPU_GLM_MEGA_MOE:-1}"
+  # Hisi MegaMoE is disabled by default; set to 1 to enable it.
+  export SGLANG_NPU_HISI_MEGA_MOE="${SGLANG_NPU_HISI_MEGA_MOE:-0}"
 fi
 
 # Runtime environment shared by Prefill and Decode.
@@ -43,9 +43,10 @@ setup_worker_env() {
 
 # Build arguments from the MegaMoE switches; avoid comments inside continued commands.
 setup_ott_megamoe_args() {
-  MEGAMOE_ARGS=()
+  OTT_MEGA_MOE_ARGS=()
   if [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
-    MEGAMOE_ARGS=(
+    OTT_MEGA_MOE_ARGS=(
+      --ep-size 4 
       --moe-a2a-backend ascend_ops
       --disable-shared-experts-fusion
       --enable-eplb
@@ -57,9 +58,9 @@ setup_ott_megamoe_args() {
 }
 
 setup_hisi_megamoe_args(){
-  MEGAMOE_ARGS=()
+  HISI_MEGA_MOE_ARGS=()
   if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
-    MEGAMOE_ARGS=(
+    HISI_MEGA_MOE_ARGS=(
       --moe-a2a-backend ascend_ops
       --moe-ascend-ops-config '{"prefill": "fused_op", "decode": "low_latency"}'
       --enable-eplb
@@ -106,7 +107,7 @@ PD_TRANSFER_ARGS=(
 # Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
   local chunk=16384 max_running=16
-  local -a disaggregation_args=()
+  local -a disaggregation_args=() megamoe_args=()
 
   if [[ "$MODE" == prefill ]]; then
     disaggregation_args=(--disaggregation-mode prefill "${PD_TRANSFER_ARGS[@]}")
@@ -118,10 +119,15 @@ run_prefill() {
   # Build MegaMoE arguments for the prefill worker.
   setup_ott_megamoe_args
   setup_hisi_megamoe_args
+  if [[ "${SGLANG_NPU_HISI_MEGA_MOE:-0}" == "1" ]]; then
+    megamoe_args=("${HISI_MEGA_MOE_ARGS[@]}")
+  elif [[ "${SGLANG_NPU_GLM_MEGA_MOE:-0}" == "1" ]]; then
+    megamoe_args=("${OTT_MEGA_MOE_ARGS[@]}")
+  fi
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
-    "${MEGAMOE_ARGS[@]}" \
+    "${megamoe_args[@]}" \
     --moe-dense-tp-size 1 \
     --kda-o-proj-tp-size 1 \
     --mem-fraction-static 0.85 \
@@ -195,9 +201,9 @@ Environment variables (defaults are shown in parentheses):
 
 Prefill operator switches:
   SGLANG_ASCEND_FLASH_KDA    Always enabled for Prefill.
-  SGLANG_NPU_GLM_MEGA_MOE    OTT MegaMoE; disabled by default (0).
-  SGLANG_NPU_HISI_MEGA_MOE   Hisi MegaMoE; enabled by default (1); set to 0 to disable.
-  If both OTT and Hisi are enabled, the current argument setup gives Hisi precedence.
+  SGLANG_NPU_GLM_MEGA_MOE    OTT MegaMoE; enabled by default (1); set to 0 to disable.
+  SGLANG_NPU_HISI_MEGA_MOE   Hisi MegaMoE; disabled by default (0); set to 1 to enable.
+  If both OTT and Hisi are enabled, Hisi takes precedence.
 
 Real PD mode requires starting Prefill, Decode, and Router separately.
 Services bind to localhost by default.
