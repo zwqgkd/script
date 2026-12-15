@@ -31,10 +31,6 @@
 !ops-transformer/torch_extension/
 !ops-transformer/torch_extension/dist/
 !ops-transformer/torch_extension/dist/npu_ops_transformer-*.whl
-!whl_arm/
-!whl_arm/**
-!whl_x86/
-!whl_x86/**
 !cannbot-dsl-kda.patch
 **/.git
 **/.git/**

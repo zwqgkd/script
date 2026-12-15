@@ -8,12 +8,13 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # BuildKit mounts the installers and their inputs for these RUN steps. They are
 # available during the build but are not copied into the runtime image.
 RUN --mount=type=bind,source=.,target=/workspace/build-inputs,readonly \
+    WHEEL_SOURCE=online \
     DSL_TARGET=/workspace/dsl-deps \
     MOONCAKE_TARGET=/workspace/mooncake-deps \
     bash "/workspace/build-inputs/${SCRIPT_ROOT}/install_whl.sh" && \
     OPS_NN_ROOT=/workspace/build-inputs/ops-nn \
     bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_index_put_v2.sh" && \
-    OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer-kda \
+    OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer \
     bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_kda.sh" && \
     OPS_TRANSFORMER_ROOT=/workspace/build-inputs/ops-transformer \
     bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_megamoe.sh"

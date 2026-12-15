@@ -7,6 +7,7 @@ dsl_target="${DSL_TARGET:-$root_dir/dsl-deps}"
 mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps}"
 dsl_patch="${DSL_PATCH:-$root_dir/cannbot-dsl-kda.patch}"
 python_bin="${PYTHON_BIN:-python3}"
+wheel_source="${WHEEL_SOURCE:-online}"
 
 arch="$("$python_bin" - <<'PY'
 import platform
@@ -47,16 +48,30 @@ resolve_wheel() {
     printf '%s\n' "${matches[0]}"
 }
 
-dsl_wheel="$(resolve_wheel 'cannbot_dsl-0.8.5-*.whl')"
-mooncake_wheel="$(resolve_wheel "mooncake_transfer_engine_non_cuda-$mooncake_version-*.whl")"
-
-echo "Installing cannbot-dsl into $dsl_target"
-"$python_bin" -m pip install --no-index --no-deps --upgrade --force-reinstall \
-    --target "$dsl_target" "$dsl_wheel"
-
-echo "Installing mooncake into $mooncake_target"
-"$python_bin" -m pip install --no-index --no-deps --upgrade --force-reinstall \
-    --target "$mooncake_target" "$mooncake_wheel"
+case "$wheel_source" in
+    offline)
+        dsl_wheel="$(resolve_wheel 'cannbot_dsl-0.8.5-*.whl')"
+        mooncake_wheel="$(resolve_wheel "mooncake_transfer_engine_non_cuda-$mooncake_version-*.whl")"
+        echo "Installing cannbot-dsl into $dsl_target"
+        "$python_bin" -m pip install --no-index --no-deps --upgrade --force-reinstall \
+            --target "$dsl_target" "$dsl_wheel"
+        echo "Installing mooncake into $mooncake_target"
+        "$python_bin" -m pip install --no-index --no-deps --upgrade --force-reinstall \
+            --target "$mooncake_target" "$mooncake_wheel"
+        ;;
+    online)
+        pip_index_url="${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+        echo "Installing cannbot-dsl into $dsl_target"
+        "$python_bin" -m pip install --no-cache-dir --index-url "$pip_index_url" \
+            --only-binary=:all: --no-deps --upgrade --force-reinstall \
+            --target "$dsl_target" 'cannbot-dsl==0.8.5'
+        echo "Installing mooncake into $mooncake_target"
+        "$python_bin" -m pip install --no-cache-dir --index-url "$pip_index_url" \
+            --only-binary=:all: --no-deps --upgrade --force-reinstall \
+            --target "$mooncake_target" "mooncake-transfer-engine-non-cuda==$mooncake_version"
+        ;;
+    *) echo "Unsupported WHEEL_SOURCE: $wheel_source (expected online or offline)" >&2; exit 2 ;;
+esac
 
 echo "Applying $dsl_patch to $dsl_target"
 if patch --batch --forward --dry-run -d "$dsl_target" -p1 < "$dsl_patch"; then
