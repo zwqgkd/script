@@ -11,3 +11,8 @@ UPSTREAM="$ROOT/scripts/download_3rd_party.sh"
 }
 
 bash "$UPSTREAM" --cann_3rd_lib_path="$CACHE"
+
+# Python packages needed by the offline wheel build.
+python3 -m pip download --only-binary=:all: --python-version 3.12 \
+  --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+  --dest "$CACHE/wheels" 'setuptools>=40.8.0' wheel build packaging
