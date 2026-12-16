@@ -92,7 +92,7 @@ run_prefill() {
     disaggregation_args=(--disaggregation-mode prefill "${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICE="0,1,2,3"
+  export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
   setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
@@ -119,7 +119,7 @@ run_decode() {
     disaggregation_args+=("${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICE="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
+  export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
   setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
