@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:30000}"
-PROFILE_ROOT="${PROFILE_ROOT:-/mnt/glm/output/step_profile}"
+PROFILE_ROOT="${PROFILE_ROOT:-/mnt/output/step_profile}"
 PROFILE_NAME="${PROFILE_NAME:-}"
 PROFILE_SECONDS="${PROFILE_SECONDS:-2}"
 SGLANG_ADMIN_API_KEY="${SGLANG_ADMIN_API_KEY:-glm}"
@@ -42,7 +42,7 @@ admin_request() {
         -H "Authorization: Bearer ${SGLANG_ADMIN_API_KEY}" "$@"
 }
 
-# Read the actual Worker configuration for naming; no client-side P/D mode is needed.
+# Read the Worker configuration for the model name and MTP suffix.
 SERVER_INFO=$(admin_request --max-time 30 "${SERVER_BASE%/}/server_info")
 SERVER_META=$(python3 - "$SERVER_INFO" "$PROFILE_NAME" <<'PY'
 import json
@@ -58,10 +58,6 @@ try:
 except (TypeError, ValueError, AttributeError) as exc:
     sys.exit(f"ERROR: invalid /server_info response: {exc}")
 
-mode = args.get("disaggregation_mode")
-backend = args.get("disaggregation_transfer_backend")
-if mode not in (None, "null", "prefill", "decode"):
-    sys.exit(f"ERROR: unknown disaggregation_mode in /server_info: {mode}")
 model = str(args.get("model_path") or "").rstrip("/")
 if not model:
     sys.exit("ERROR: /server_info has no model_path; cannot identify the Worker.")
@@ -80,21 +76,12 @@ else:
     else:
         suffix = "_spec_" + re.sub(r"[^a-z0-9]+", "_", algorithm.lower()).strip("_")
 
-if mode in (None, "null") and args.get("disable_radix_cache") is True:
-    print("WARNING: Radix Cache is disabled; shared-prefix traffic cannot hit the cache.", file=sys.stderr)
-
-default_label = {
-    None: "single", "null": "single", "prefill": "pd_prefill",
-    "decode": "pure_decode" if backend == "fake" else "pd_decode",
-}[mode]
-base = sys.argv[2] or f"{PurePosixPath(model).name}_{default_label}"
+base = sys.argv[2] or PurePosixPath(model).name
 base = re.sub(r"_(?:no_mtp|mtp|mtp_unknown|spec_[a-z0-9_]+)$", "", base)
 if not base or any(char in base for char in ("/", "\\", "\n", "\r")):
     sys.exit("ERROR: PROFILE_NAME must be a non-empty directory name without path separators.")
 print(base + suffix)
 print(PurePosixPath(model).name)
-print(mode or "null")
-print(backend or "none")
 if suffix.startswith("_spec_"):
     print(f"other speculative algorithm ({algorithm})")
 else:
@@ -104,9 +91,7 @@ PY
 mapfile -t META_LINES <<< "$SERVER_META"
 RUN_NAME="${META_LINES[0]}"
 SERVER_MODEL="${META_LINES[1]}"
-SERVER_MODE="${META_LINES[2]}"
-TRANSFER_BACKEND="${META_LINES[3]}"
-MTP_STATE="${META_LINES[4]}"
+MTP_STATE="${META_LINES[2]}"
 
 OUTPUT_DIR="${PROFILE_ROOT%/}/${RUN_NAME}_sec${PROFILE_SECONDS}_$(date +%Y%m%d_%H%M%S)_$$"
 # Encode paths safely, including spaces and quotes.
@@ -156,8 +141,6 @@ echo "Profile configuration"
 printf '  %-16s %s\n' \
     "Worker" "${SERVER_BASE%/}" \
     "Model" "$SERVER_MODEL" \
-    "Service mode" "$SERVER_MODE" \
-    "Transfer backend" "$TRANSFER_BACKEND" \
     "MTP" "$MTP_STATE" \
     "Duration" "${PROFILE_SECONDS} seconds" \
     "Trace directory" "$OUTPUT_DIR"
