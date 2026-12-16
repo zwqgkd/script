@@ -35,8 +35,8 @@ MEGA_MOE_ARGS=(
 
 # Set Prefill operator switches before MTP arguments are built.
 if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
-  # Enable Ascend Flash KDA.
-  export SGLANG_ASCEND_FLASH_KDA=1
+  # Enable NPU Flash KDA.
+  export SGLANG_NPU_FLASH_KDA=1
   # OTT MegaMoE is enabled by default; set to 0 to disable it.
   export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
 fi
@@ -169,7 +169,7 @@ Environment variables (defaults are shown in parentheses):
   RUN_DIR                    Directory containing env.sh; defaults to the script directory.
 
 Prefill operator switches:
-  SGLANG_ASCEND_FLASH_KDA      Always enabled for Prefill.
+  SGLANG_NPU_FLASH_KDA      Always enabled for Prefill.
   SGLANG_NPU_USE_MEGA_MOE_XQL  OTT MegaMoE; enabled by default (1); set to 0 to disable.
   If both OTT and Hisi are enabled, Hisi takes precedence.
 

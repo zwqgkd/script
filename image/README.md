@@ -26,4 +26,12 @@ The build script uses the host architecture and tags the result `sglang-kda-runt
 
 For Docker 18.09, `build.sh` creates a temporary build context containing only the Dockerfile, selected scripts, patch, SGLang Python source, and operator build outputs. The Dockerfile uses ordinary `COPY` and a builder stage to install the dependencies and operators. The final stage copies their installed results, `sglang/python`, and only `run_pd.sh` and `env.sh` under `/workspace/script`. `install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Set `WHEEL_SOURCE=offline` when calling it directly to use the old wheel directories. The operator installer scripts accept optional repository root variables for this build and keep their original paths as defaults.
 
-The default command starts `pure-prefill`. Run the image with the same NPU driver and device mounts used by the development container, and mount model weights at `/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8`. Do not mount the host workspace over `/workspace` when using this image.
+The image's default command starts `pure-prefill`. To keep an already-built image running without starting the service, use `run.sh`. It mounts the NPU driver and model weights, then overrides the image command with `sleep infinity`. It does not mount the host workspace over `/workspace`.
+
+```bash
+WEIGHT_PATH=/path/to/weights bash script/image/run.sh
+docker exec -it sglang-runtime bash
+bash /workspace/script/run_pd.sh pure-prefill
+```
+
+Use `bash ottScript/image/run.sh` if this repository is named `ottScript`. The default image tag follows the host architecture; set `IMAGE_TAG` if you built it under another name. Set `CONTAINER_NAME` to change the container name.
