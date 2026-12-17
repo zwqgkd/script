@@ -34,16 +34,18 @@ for required in \
     }
 done
 
-mkdir -p /workspace/output/log
+mkdir -p /workspace/output/log /workspace/build_out/kda
 set -o pipefail
 
 # 构建 Python wheel
 bash build.sh --torch_extension \
     --ops=flash_kda --vendor_name=flash_kda \
     2>&1 | tee /workspace/output/log/flash_kda_wheel.log
+cp build_out/cann_ops_transformer_flash_kda-*.whl /workspace/build_out/kda/
 
 # 构建 .run 算子包
 bash build.sh --pkg --soc=ascend950 \
     --ops=flash_kda --vendor_name=flash_kda -j16 \
     --cann_3rd_lib_path="$third_party_dir" \
     2>&1 | tee /workspace/output/log/flash_kda_build.log
+cp "build_out/cann-ops-transformer-flash_kda_linux-$(uname -m).run" /workspace/build_out/kda/

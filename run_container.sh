@@ -6,7 +6,7 @@ host_parent_dir="$(dirname -- "$script_dir")"
 
 WEIGHT_PATH="${WEIGHT_PATH:-}"
 WEIGHT_CONTAINER_PATH="/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8"
-CONTAINER_NAME="sglang-kda-opt"
+CONTAINER_NAME="sglang-glm-sota"
 
 if [[ -z "$WEIGHT_PATH" ]]; then
     echo "Error: set WEIGHT_PATH to the host weight directory before starting." >&2

@@ -15,7 +15,9 @@ case "$(uname -m)" in
     *) echo "Unsupported host architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 
-image_tag="${IMAGE_TAG:-sglang-kda-runtime:$image_arch}"
+image_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+image_version="${IMAGE_VERSION:-$(<"$image_dir/VERSION")}"
+image_tag="${IMAGE_TAG:-sglang-glm:${image_version}-$image_arch}"
 container_name="${CONTAINER_NAME:-sglang-runtime}"
 
 docker run -d \
@@ -34,4 +36,4 @@ docker run -d \
     "$image_tag" sleep infinity
 
 echo "Enter: docker exec -it $container_name bash"
-echo "Start service inside: bash /workspace/script/run_pd.sh pure-prefill"
+echo "Start service inside: bash /workspace/script/run_pd.sh [prefill|decode|router]"

@@ -84,7 +84,7 @@ done
     exit 1
 }
 
-mkdir -p /workspace/output/log
+mkdir -p /workspace/output/log /workspace/build_out/megamoe
 set -o pipefail
 
 if ! command -v gawk >/dev/null; then
@@ -101,9 +101,11 @@ python3 -m pip install --index-url "${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.
     cd torch_extension
     python3 -m build --wheel -n
 ) 2>&1 | tee /workspace/output/log/megamoe_wheel.log
+cp torch_extension/dist/npu_ops_transformer-*.whl /workspace/build_out/megamoe/
 
 # Build only the MegaMoE operator package.
 bash build.sh --pkg --soc=ascend950 \
     --ops=mega_moe --vendor_name=megamoe -j16 \
     --cann_3rd_lib_path="$third_party_dir" \
     2>&1 | tee /workspace/output/log/megamoe_build.log
+cp "build_out/cann-ops-transformer-megamoe_linux-$(uname -m).run" /workspace/build_out/megamoe/

@@ -91,7 +91,7 @@ source /workspace/.venv_ops_nn_container/bin/activate
 
 unset PIP_NO_INDEX PIP_FIND_LINKS
 
-mkdir -p /workspace/output/log
+mkdir -p /workspace/output/log /workspace/build_out/index_put_v2
 set -o pipefail
 
 if ! command -v dos2unix >/dev/null || ! command -v pigz >/dev/null; then
@@ -109,3 +109,4 @@ bash build.sh --pkg --soc=ascend950 \
     --ops=index_put_v2 --vendor_name=indexput_fix -j16 \
     --cann_3rd_lib_path="$third_party_dir" \
     2>&1 | tee /workspace/output/log/indexput_fix_build.log
+cp "build_out/cann-ops-nn-indexput_fix_linux-$(uname -m).run" /workspace/build_out/index_put_v2/
