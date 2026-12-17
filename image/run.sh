@@ -18,7 +18,7 @@ esac
 image_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 image_version="${IMAGE_VERSION:-$(<"$image_dir/VERSION")}"
 image_tag="${IMAGE_TAG:-sglang-glm:${image_version}-$image_arch}"
-container_name="${CONTAINER_NAME:-sglang-runtime}"
+container_name="${CONTAINER_NAME:-sglang-glm}"
 
 docker run -d \
     --name "$container_name" \

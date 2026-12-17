@@ -8,7 +8,7 @@ bash /workspace/script/build/build_index_put_v2.sh
 bash /workspace/script/build/install_index_put_v2.sh
 
 # Flash KDA：构建时可指定源码仓
-OPS_TRANSFORMER_ROOT=/workspace/ops-transformer-kda bash /workspace/script/build/build_kda.sh
+OPS_TRANSFORMER_ROOT=/workspace/ops-transformer bash /workspace/script/build/build_kda.sh
 bash /workspace/script/build/install_kda.sh
 
 # MegaMoE

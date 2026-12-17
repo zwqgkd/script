@@ -7,7 +7,7 @@ On the host that runs Docker, arrange these paths under one directory:
 ```text
 workspace/
   script/ or ottScript/      # this repository; the build script detects its name
-  sglang/python/             # the tested SGLang source
+  sglang/                    # complete SGLang repository
   build_out/
     index_put_v2/
       cann-ops-nn-indexput_fix_linux-<machine>.run
@@ -19,7 +19,7 @@ workspace/
       npu_ops_transformer-*.whl
 ```
 
-`<machine>` is the output of `uname -m`. The build script stages only the matching packages from these three directories. Keep one matching wheel per operator. The builder installs the packages from the same subdirectories under `/workspace/build_out/`.
+`<machine>` is the output of `uname -m`. The listed packages are required for installation. Additional files and subdirectories in `build_out/` are preserved. Keep one matching wheel per operator. The builder installs the packages from the same subdirectories under `/workspace/build_out/`.
 
 The DSL patch is included in this repository at `script/patch/cannbot-dsl-kda.patch` (or `ottScript/patch/cannbot-dsl-kda.patch`).
 
@@ -40,7 +40,9 @@ WEIGHT_PATH=/path/to/weights bash script/image/run.sh
 
 Set `WORKSPACE_DIR` to use another workspace. `TARGET_PLATFORM` may be set to the matching host platform; this Docker 18.09 build does not support cross-architecture builds. The script directory may be named `script` or `ottScript`. Operator `.run` files for the host architecture are required. The build host must be able to reach the Python package index; `install_whl.sh` defaults to the Tsinghua PyPI mirror. The build script passes proxy environment variables to `docker build` when set.
 
-For Docker 18.09, `build.sh` creates a temporary build context containing only the Dockerfile, selected scripts, patch, SGLang Python source, and operator build outputs. The Dockerfile uses ordinary `COPY` and a builder stage to install the dependencies and operators. The final stage copies their installed results, `sglang/python`, and only `run_pd.sh` and `env.sh` under `/workspace/script`. `install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Set `WHEEL_SOURCE=offline` when calling it directly to use the old wheel directories.
+For Docker 18.09, `build.sh` stages the Dockerfile and three complete directories in a temporary build context. The final image includes the installed dependencies and operators plus `/workspace/sglang/`, `/workspace/script/` and `/workspace/build_out/`. Both host script directory names map to `/workspace/script/`. Hidden files, Git metadata and untracked files are included. Check these directories for credentials before sharing the image.
+
+`install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Set `WHEEL_SOURCE=offline` when calling it directly to use the old wheel directories.
 The image's default command starts `pure-prefill`. To keep an already-built image running without starting the service, use `run.sh`. It mounts the NPU driver and model weights, then overrides the image command with `sleep infinity`. It does not mount the host workspace over `/workspace`.
 
 ```bash

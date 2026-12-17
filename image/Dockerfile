@@ -30,7 +30,8 @@ COPY --from=builder /usr/local/Ascend/cann-9.2.0/opp/vendors/indexput_fix_nn/ /u
 COPY --from=builder /usr/local/Ascend/cann-9.2.0/opp/vendors/flash_kda_transformer/ /usr/local/Ascend/cann-9.2.0/opp/vendors/flash_kda_transformer/
 COPY --from=builder /usr/local/Ascend/cann-9.2.0/opp/vendors/megamoe_transformer/ /usr/local/Ascend/cann-9.2.0/opp/vendors/megamoe_transformer/
 COPY --from=builder /workspace/runtime-python/ /usr/local/python3.12.15/lib/python3.12/site-packages/
-COPY sglang/python/ /workspace/sglang/python/
-COPY ${SCRIPT_ROOT}/run_pd.sh ${SCRIPT_ROOT}/env.sh /workspace/script/
+COPY sglang/ /workspace/sglang/
+COPY build_out/ /workspace/build_out/
+COPY ${SCRIPT_ROOT}/ /workspace/script/
 
 WORKDIR /workspace/script
