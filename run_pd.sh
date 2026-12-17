@@ -41,10 +41,9 @@ if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
   export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
 fi
 
-# Runtime environment shared by Prefill and Decode.
+# Runtime environment shared by all launch modes.
 setup_worker_env() {
   source "${RUN_DIR:-$SCRIPT_DIR}/env.sh"
-
   export SGLANG_ENABLE_JIT_DEEPGEMM=False
   export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
   export SGLANG_OPT_USE_TILELANG_MHC_PRE=False
@@ -63,7 +62,26 @@ launch_worker() {
   local max_running="$2"
   shift 2
 
-  exec python3 -m sglang.launch_server \
+  local -a MTP_ARGS=()
+  # Build MTP arguments based on the switches.
+  if (( ENABLE_MTP )); then
+    MTP_ARGS=(
+      --speculative-draft-model-path "$MODEL_PATH"
+      --speculative-draft-kv-cache-dtype bf16
+      --speculative-algorithm NEXTN
+      --speculative-num-steps 5
+      --speculative-eagle-topk 1
+      --speculative-num-draft-tokens 6
+    )
+    if [[ "$MODE" == "prefill" || "$MODE" == "pure-prefill" ]]; then
+      MTP_ARGS+=(--speculative-moe-a2a-backend ascend_ops)
+    fi
+    echo "MTP: ENABLED"
+  else
+    echo "MTP: DISABLED"
+  fi
+
+  exec sglang serve \
     --model-path "$MODEL_PATH" \
     --quantization modelslim --load-format auto \
     --device npu --attention-backend ascend --trust-remote-code \
@@ -92,9 +110,6 @@ run_prefill() {
     disaggregation_args=(--disaggregation-mode prefill "${PD_TRANSFER_ARGS[@]}")
   fi
 
-  export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
-  setup_worker_env
-
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
     "${MEGA_MOE_ARGS[@]}" \
@@ -109,18 +124,14 @@ run_prefill() {
 
 # Decode-specific arguments. Pure Decode uses fake KV transfer and defaults to devices 0–3.
 run_decode() {
-  local chunk=16384 max_running=16 default_devices=4,5,6,7
+  local chunk=16384 max_running=16
   local -a disaggregation_args=(--disaggregation-mode decode)
 
   if [[ "$MODE" == pure-decode ]]; then
-    default_devices=0,1,2,3
     disaggregation_args+=(--disaggregation-transfer-backend fake)
   else
     disaggregation_args+=("${PD_TRANSFER_ARGS[@]}")
   fi
-
-  export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
-  setup_worker_env
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
@@ -199,31 +210,26 @@ if (( $# == 2 )); then
   fi
 fi
 
-# Build MTP arguments based on the switches.
-if (( ENABLE_MTP )); then
-  MTP_ARGS=(
-    --speculative-draft-model-path "$MODEL_PATH"
-    --speculative-draft-kv-cache-dtype bf16
-    --speculative-algorithm NEXTN
-    --speculative-num-steps 5
-    --speculative-eagle-topk 1
-    --speculative-num-draft-tokens 6
-  )
-  if [[ "$MODE" == "prefill" || "$MODE" == "pure-prefill" ]]; then
-    MTP_ARGS+=(--speculative-moe-a2a-backend ascend_ops)
-  fi
-  echo "MTP: ENABLED"
-else
-  MTP_ARGS=()
-  echo "MTP: DISABLED"
-fi
-
+# Select devices before sourcing env.sh.
 case "$MODE" in
-  prefill|pure-prefill) run_prefill ;;
-  decode|pure-decode) run_decode ;;
-  router) run_router ;;
+  prefill|pure-prefill)
+    export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+    launcher=run_prefill
+    ;;
+  decode|pure-decode)
+    default_devices=4,5,6,7
+    if [[ "$MODE" == pure-decode ]]; then
+      default_devices=0,1,2,3
+    fi
+    export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
+    launcher=run_decode
+    ;;
+  router) launcher=run_router ;;
   *)
     usage >&2
     exit 2
     ;;
 esac
+
+setup_worker_env
+"$launcher"
