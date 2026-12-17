@@ -24,7 +24,6 @@ docker run --rm -itd \
     --shm-size=32g \
     --privileged=true \
     --net=host \
-    --env ASCEND_USE_FIA=1 \
     --env http_proxy \
     --env https_proxy \
     --env ftp_proxy \
@@ -44,8 +43,9 @@ docker run --rm -itd \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063
 
-docker exec -e http_proxy -e https_proxy -e ftp_proxy "$CONTAINER_NAME" bash -lc \
+docker exec -e http_proxy -e https_proxy -e ftp_proxy -e HF_TOKEN -e HF_ENDPOINT -e DATA_DIR "$CONTAINER_NAME" bash -lc \
     'PYTHON_BIN=python3 \
      DSL_TARGET=/workspace/dsl-deps \
      MOONCAKE_TARGET=/workspace/mooncake-deps \
-     /workspace/script/install_whl.sh'
+     /workspace/script/install/install_whl.sh &&
+     /workspace/script/install/install_datasets.sh'

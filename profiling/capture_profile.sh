@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SERVER_BASE="${SERVER_BASE:-http://127.0.0.1:30000}"
-PROFILE_ROOT="${PROFILE_ROOT:-/mnt/output/step_profile}"
+PROFILE_ROOT="${PROFILE_ROOT:-/mnt/output/profiling}"
 PROFILE_NAME="${PROFILE_NAME:-}"
 PROFILE_SECONDS="${PROFILE_SECONDS:-2}"
 SGLANG_ADMIN_API_KEY="${SGLANG_ADMIN_API_KEY:-glm}"

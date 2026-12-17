@@ -4,7 +4,7 @@ set -euo pipefail
 weight_path="${WEIGHT_PATH:-}"
 if [[ -z "$weight_path" || ! -d "$weight_path" ]]; then
     echo "Set WEIGHT_PATH to an existing model weight directory." >&2
-    echo "Example: WEIGHT_PATH=/path/to/weights bash image/run.sh" >&2
+    echo "Example: WEIGHT_PATH=/path/to/weights bash run_image.sh" >&2
     exit 1
 fi
 weight_path="$(cd -- "$weight_path" && pwd -P)"
@@ -15,7 +15,7 @@ case "$(uname -m)" in
     *) echo "Unsupported host architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 
-image_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+image_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/image" && pwd -P)"
 image_version="${IMAGE_VERSION:-$(<"$image_dir/VERSION")}"
 image_tag="${IMAGE_TAG:-sglang-glm:${image_version}-$image_arch}"
 container_name="${CONTAINER_NAME:-sglang-glm}"
@@ -25,7 +25,6 @@ docker run -d \
     --shm-size=32g \
     --privileged=true \
     --net=host \
-    --env ASCEND_USE_FIA=1 \
     -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
     -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware \
     -v /etc/ascend_install.info:/etc/ascend_install.info \

@@ -2,10 +2,11 @@
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-root_dir="$(dirname -- "$script_dir")"
+repo_dir="$(dirname -- "$script_dir")"
+root_dir="$(dirname -- "$repo_dir")"
 dsl_target="${DSL_TARGET:-$root_dir/dsl-deps}"
 mooncake_target="${MOONCAKE_TARGET:-$root_dir/mooncake-deps}"
-dsl_patch="${DSL_PATCH:-$script_dir/patch/cannbot-dsl-kda.patch}"
+dsl_patch="${DSL_PATCH:-$repo_dir/patch/cannbot-dsl-kda.patch}"
 python_bin="${PYTHON_BIN:-python3}"
 wheel_source="${WHEEL_SOURCE:-online}"
 
@@ -61,6 +62,10 @@ case "$wheel_source" in
         ;;
     online)
         pip_index_url="${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+        echo "Installing EvalScope with performance benchmarking support"
+        "$python_bin" -m pip install --no-cache-dir --index-url "$pip_index_url" \
+            'evalscope[perf]==1.15.1'
+        "$python_bin" -c 'from evalscope.perf.main import run_perf_benchmark'
         echo "Installing cannbot-dsl into $dsl_target"
         "$python_bin" -m pip install --no-cache-dir --index-url "$pip_index_url" \
             --only-binary=:all: --no-deps --upgrade --force-reinstall \

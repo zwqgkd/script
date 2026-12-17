@@ -8,6 +8,7 @@ On the host that runs Docker, arrange these paths under one directory:
 workspace/
   script/ or ottScript/      # this repository; the build script detects its name
   sglang/                    # complete SGLang repository
+  data/                      # gsm8k/ and gpqa_diamond/
   build_out/
     index_put_v2/
       cann-ops-nn-indexput_fix_linux-<machine>.run
@@ -35,20 +36,20 @@ Both scripts read the default version from `image/VERSION` and append the host a
 ```bash
 export IMAGE_VERSION=v1.0.1
 bash script/image/build.sh
-WEIGHT_PATH=/path/to/weights bash script/image/run.sh
+WEIGHT_PATH=/path/to/weights bash script/run_image.sh
 ```
 
-Set `WORKSPACE_DIR` to use another workspace. `TARGET_PLATFORM` may be set to the matching host platform; this Docker 18.09 build does not support cross-architecture builds. The script directory may be named `script` or `ottScript`. Operator `.run` files for the host architecture are required. The build host must be able to reach the Python package index; `install_whl.sh` defaults to the Tsinghua PyPI mirror. The build script passes proxy environment variables to `docker build` when set.
+Set `WORKSPACE_DIR` to use another workspace. `TARGET_PLATFORM` may be set to the matching host platform; this Docker 18.09 build does not support cross-architecture builds. The script directory may be named `script` or `ottScript`. Operator `.run` files for the host architecture are required. The build host must be able to reach the Python package index; `install/install_whl.sh` defaults to the Tsinghua PyPI mirror. The build script passes proxy environment variables to `docker build` when set.
 
-For Docker 18.09, `build.sh` stages the Dockerfile and three complete directories in a temporary build context. The final image includes the installed dependencies and operators plus `/workspace/sglang/`, `/workspace/script/` and `/workspace/build_out/`. Both host script directory names map to `/workspace/script/`. Hidden files, Git metadata and untracked files are included. Check these directories for credentials before sharing the image.
+For Docker 18.09, `build.sh` stages the Dockerfile and four complete directories in a temporary build context. The final image includes the installed dependencies and operators plus `/workspace/sglang/`, `/workspace/script/`, `/workspace/build_out/` and `/workspace/data/`. Both host script directory names map to `/workspace/script/`. Hidden files, Git metadata and untracked files are included. Check these directories for credentials before sharing the image.
 
-`install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Set `WHEEL_SOURCE=offline` when calling it directly to use the old wheel directories.
+`install/install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Online installation uses the container Python to install `evalscope[perf]==1.15.1` for `profiling/run_benchmark.sh`. The final image checks `evalscope perf --help` during the build. No virtual environment activation is needed. Set `WHEEL_SOURCE=offline` to install only DSL and Mooncake from the local wheel directories.
 The image's default command starts `pure-prefill`. To keep an already-built image running without starting the service, use `run.sh`. It mounts the NPU driver and model weights, then overrides the image command with `sleep infinity`. It does not mount the host workspace over `/workspace`.
 
 ```bash
-WEIGHT_PATH=/path/to/weights bash script/image/run.sh
+WEIGHT_PATH=/path/to/weights bash script/run_image.sh
 docker exec -it sglang-runtime bash
 bash /workspace/script/run_pd.sh pure-prefill
 ```
 
-Use `bash ottScript/image/run.sh` if this repository is named `ottScript`. The default image tag follows the host architecture; set `IMAGE_TAG` if you built it under another name. Set `CONTAINER_NAME` to change the container name.
+Use `bash ottScript/run_image.sh` if this repository is named `ottScript`. The default image tag follows the host architecture; set `IMAGE_TAG` if you built it under another name. Set `CONTAINER_NAME` to change the container name.

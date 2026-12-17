@@ -33,7 +33,7 @@ for package in \
 done
 
 cp "$image_dir/Dockerfile" "$context_dir/Dockerfile"
-for tree in sglang "$script_root" build_out; do
+for tree in sglang "$script_root" build_out data; do
     mkdir "$context_dir/$tree"
     cp -a "$workspace_dir/$tree/." "$context_dir/$tree/"
 done

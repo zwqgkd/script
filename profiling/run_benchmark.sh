@@ -13,7 +13,7 @@ REQUEST_NUM="${REQUEST_NUM:-1000}"
 PARALLEL="${PARALLEL:-1}"
 RATE="${RATE:--1}"
 READ_TIMEOUT="${READ_TIMEOUT:-1800}"
-RESULT_ROOT="${RESULT_ROOT:-./evalscope_outputs/step_profile}"
+RESULT_ROOT="${RESULT_ROOT:-./evalscope_outputs/profiling}"
 OUTPUT_LEN="${OUTPUT_LEN:-1}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"
 [[ -n "$EXTRA_ARGS" ]] || EXTRA_ARGS='{"ignore_eos":true}'
@@ -115,7 +115,7 @@ printf '  %-16s %s\n' \
     "Request rate" "$RATE_LABEL" \
     "Extra args" "$EXTRA_ARGS" \
     "Results" "$OUTPUT_DIR"
-echo "Start start_profile.sh in another terminal after inference requests begin."
+echo "Start capture_profile.sh in another terminal after inference requests begin."
 exec evalscope perf \
     --url "${SERVER_BASE}/v1/completions" --api openai --model "$MODEL_NAME" \
     --dataset random --tokenizer-path "$TOKENIZER_PATH" --tokenize-prompt \

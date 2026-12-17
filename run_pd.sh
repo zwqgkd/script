@@ -103,6 +103,7 @@ launch_worker() {
 
 # Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
+  export ASCEND_USE_FIA=1
   local chunk=16384 max_running=16
   local -a disaggregation_args=()
 
@@ -122,14 +123,18 @@ run_prefill() {
     --port "${PREFILL_PORT}"
 }
 
-# Decode-specific arguments. Pure Decode uses fake KV transfer and defaults to devices 0–3.
+# Decode and mixed-mode arguments. Mixed mode runs without PD transfer.
 run_decode() {
+  export ASCEND_USE_FIA=0
   local chunk=16384 max_running=16
-  local -a disaggregation_args=(--disaggregation-mode decode)
+  local -a disaggregation_args=()
+  if [[ "$MODE" != mixed ]]; then
+    disaggregation_args=(--disaggregation-mode decode)
+  fi
 
   if [[ "$MODE" == pure-decode ]]; then
     disaggregation_args+=(--disaggregation-transfer-backend fake)
-  else
+  elif [[ "$MODE" == decode ]]; then
     disaggregation_args+=("${PD_TRANSFER_ARGS[@]}")
   fi
 
@@ -157,6 +162,7 @@ usage() {
 Modes:
   prefill       Start the Prefill worker in real PD-disaggregation mode (Mooncake transfer).
   decode        Start the Decode worker in real PD-disaggregation mode (Mooncake transfer).
+  mixed         Start a standalone server for Prefill and Decode using Decode settings.
   router        Start sgl-router and route requests to the Prefill and Decode workers.
   pure-prefill  Start a standalone Prefill worker without PD transfer; set max_tokens=1.
   pure-decode   Start a Decode worker with fake KV transfer; provide fake bootstrap fields.
@@ -175,6 +181,7 @@ Environment variables (defaults are shown in parentheses):
   PREFILL_NCCL_PORT          Prefill NCCL port (29501)
   DECODE_NCCL_PORT           Decode NCCL port (29502)
   BOOTSTRAP_PORT             Mooncake bootstrap port (8998)
+  ASCEND_USE_FIA             Set to 1 for Prefill and 0 for Decode, including pure modes.
   ASCEND_RT_VISIBLE_DEVICES  NPU device IDs; defaults: Prefill 0,1,2,3,
                              Decode 4,5,6,7, pure-decode 0,1,2,3.
   RUN_DIR                    Directory containing env.sh; defaults to the script directory.
@@ -216,9 +223,9 @@ case "$MODE" in
     export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
     launcher=run_prefill
     ;;
-  decode|pure-decode)
+  decode|pure-decode|mixed)
     default_devices=4,5,6,7
-    if [[ "$MODE" == pure-decode ]]; then
+    if [[ "$MODE" == pure-decode || "$MODE" == mixed ]]; then
       default_devices=0,1,2,3
     fi
     export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-$default_devices}"
