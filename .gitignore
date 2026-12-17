@@ -1,3 +1,25 @@
+# Runtime output and evaluation reports
 output/
 evalscope_outputs/
 evalscope_summary.csv
+*.log
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local datasets and operator packages
+/data/
+/build_out/
+*.whl
+
+# Exported Docker images
+sglang-glm*.tar
+sglang-glm*.tar.gz
+
+# macOS metadata
+.DS_Store
+._*

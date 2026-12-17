@@ -20,6 +20,10 @@ image_version="${IMAGE_VERSION:-$(<"$image_dir/VERSION")}"
 image_tag="${IMAGE_TAG:-sglang-glm:${image_version}-$image_arch}"
 container_name="${CONTAINER_NAME:-sglang-glm}"
 
+output_dir="${OUTPUT_DIR:-/mnt/output}"
+mkdir -p -- "$output_dir"
+output_dir="$(cd -- "$output_dir" && pwd -P)"
+
 docker run -d \
     --name "$container_name" \
     --shm-size=32g \
@@ -31,6 +35,7 @@ docker run -d \
     -v /usr/local/dcmi:/usr/local/dcmi \
     -v /var/log/npu/:/usr/slog \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+    -v "$output_dir:/mnt/output" \
     -v "$weight_path:/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8" \
     "$image_tag" sleep infinity
 

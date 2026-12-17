@@ -220,7 +220,7 @@ fi
 # Select devices before sourcing env.sh.
 case "$MODE" in
   prefill|pure-prefill)
-    export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+    export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
     launcher=run_prefill
     ;;
   decode|pure-decode|mixed)

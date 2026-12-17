@@ -3,7 +3,7 @@ set -euo pipefail
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-30000}"
-MODEL_PATH="${MODEL_PATH:-/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8}"
+MODEL_NAME="${MODEL_NAME:-GLM-5.3-Flash}"
 API_KEY="${API_KEY:-EMPTY}"
 EVAL_BATCH_SIZE="${EVAL_BATCH_SIZE:-16}"
 TEMPERATURE="${TEMPERATURE:-1.0}"
@@ -28,12 +28,12 @@ PYTHON
 
 # reference: https://evalscope.readthedocs.io/zh-cn/latest/get_started/parameters.html
 exec evalscope eval \
-  --model "${MODEL_PATH}" \
+  --model "${MODEL_NAME}" \
   --api-url "http://${HOST}:${PORT}/v1" \
   --api-key "${API_KEY}" \
   --eval-type openai_api \
   --eval-batch-size "${EVAL_BATCH_SIZE}" \
-  --generation-config temperature=${TEMPERATURE},top_p=${TOP_P},max_tokens=${MAX_TOKENS},timeout=${TIMEOUT:-60},retries=${RETRIES},stream=${STREAM} \
+  --generation-config temperature=${TEMPERATURE},top_p=${TOP_P},max_tokens=${MAX_TOKENS},timeout=${TIMEOUT:-1800},retries=${RETRIES},stream=${STREAM} \
   --seed "${SEED}" \
   --datasets "${DATASET}" \
   --dataset-args "$DATASET_ARGS" \

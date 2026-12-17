@@ -43,7 +43,7 @@ docker run --rm -itd \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063
 
-docker exec -e http_proxy -e https_proxy -e ftp_proxy -e HF_TOKEN -e HF_ENDPOINT -e DATA_DIR "$CONTAINER_NAME" bash -lc \
+docker exec -e http_proxy -e https_proxy -e ftp_proxy -e DATA_DIR "$CONTAINER_NAME" bash -lc \
     'PYTHON_BIN=python3 \
      DSL_TARGET=/workspace/dsl-deps \
      MOONCAKE_TARGET=/workspace/mooncake-deps \
