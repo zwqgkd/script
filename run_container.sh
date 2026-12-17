@@ -19,7 +19,31 @@ if [[ ! -d "$WEIGHT_PATH" ]]; then
     exit 1
 fi
 
-docker run --rm -itd \
+state_dir="$(mktemp -d)"
+cidfile="$state_dir/container.id"
+
+cleanup_startup() {
+    local status=$? id
+    trap - EXIT
+    trap '' HUP INT TERM
+    if (( status != 0 )) && [[ -s "$cidfile" ]]; then
+        id="$(cat "$cidfile")"
+        # Never remove a pre-existing container on a name conflict.
+        if [[ "$id" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Startup failed, removing container $id" >&2
+            docker rm -f "$id" || echo "Could not remove container $id" >&2
+        fi
+    fi
+    rm -f "$cidfile"
+    rmdir "$state_dir"
+    exit "$status"
+}
+trap cleanup_startup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+docker run --rm -itd --cidfile "$cidfile" \
     --name "$CONTAINER_NAME" \
     --shm-size=32g \
     --privileged=true \
@@ -43,7 +67,7 @@ docker run --rm -itd \
     --entrypoint=bash \
     swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:cann9.2.0-950-B063
 
-docker exec -e http_proxy -e https_proxy -e ftp_proxy -e DATA_DIR "$CONTAINER_NAME" bash -lc \
+docker exec -e http_proxy -e https_proxy -e ftp_proxy -e DATA_DIR "$(cat "$cidfile")" bash -lc \
     'PYTHON_BIN=python3 \
      DSL_TARGET=/workspace/dsl-deps \
      MOONCAKE_TARGET=/workspace/mooncake-deps \
