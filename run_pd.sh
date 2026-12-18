@@ -33,14 +33,6 @@ MEGA_MOE_ARGS=(
   --expert-distribution-recorder-buffer-size 32
 )
 
-# Set Prefill operator switches before MTP arguments are built.
-if [[ "$MODE" == prefill || "$MODE" == pure-prefill ]]; then
-  # Enable NPU Flash KDA.
-  export SGLANG_NPU_FLASH_KDA=1
-  # OTT MegaMoE is enabled by default; set to 0 to disable it.
-  export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
-fi
-
 # Runtime environment shared by all launch modes.
 setup_worker_env() {
   source "${RUN_DIR:-$SCRIPT_DIR}/env.sh"
@@ -103,7 +95,6 @@ launch_worker() {
 
 # Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
-  export ASCEND_USE_FIA=1
   local chunk=16384 max_running=16
   local -a disaggregation_args=()
 
@@ -125,7 +116,6 @@ run_prefill() {
 
 # Decode and mixed-mode arguments. Mixed mode runs without PD transfer.
 run_decode() {
-  export ASCEND_USE_FIA=0
   local chunk=16384 max_running=16
   local -a disaggregation_args=()
   if [[ "$MODE" != mixed ]]; then
@@ -220,11 +210,20 @@ fi
 # Select devices before sourcing env.sh.
 case "$MODE" in
   prefill|pure-prefill)
+    export ASCEND_USE_FIA=1
     export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3}"
+    # Enable NPU Flash KDA.
+    export SGLANG_NPU_FLASH_KDA=1
+    # OTT MegaMoE is enabled by default; set to 0 to disable it.
+    export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
     launcher=run_prefill
     ;;
   decode|pure-decode|mixed)
     default_devices=4,5,6,7
+    # Resolve the gaps between MTP1 and MTP2
+    export ASCEND_USE_FIA=0
+    export SGLANG_NPU_ATTN_BACKEND_NEEDS_CPU_SEQ_LENS=0
+
     if [[ "$MODE" == pure-decode || "$MODE" == mixed ]]; then
       default_devices=0,1,2,3
     fi
