@@ -86,7 +86,7 @@ launch_worker() {
     --kv-cache-dtype fp8_e4m3 \
     "${MTP_ARGS[@]}" \
     --pre-warm-nccl --watchdog-timeout 1200 \
-    --cuda-graph-bs-decode 1 2 4 8 \
+    --cuda-graph-bs-decode 1 2 4 8 16 \
     --enable-metrics --enable-cache-report \
     --random-seed 20261119 --reasoning-parser glm45 \
     --admin-api-key glm \
