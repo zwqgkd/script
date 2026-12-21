@@ -3,27 +3,27 @@ FROM swr.cn-southwest-2.myhuaweicloud.com/base_image/dockerhub/lmsysorg/sglang:c
 ARG SCRIPT_ROOT=script
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-COPY ${SCRIPT_ROOT}/install/install_whl.sh /workspace/build-inputs/${SCRIPT_ROOT}/install/install_whl.sh
-COPY ${SCRIPT_ROOT}/patch/cannbot-dsl-kda.patch /workspace/build-inputs/${SCRIPT_ROOT}/patch/cannbot-dsl-kda.patch
+COPY ${SCRIPT_ROOT}/install/install_whl.sh /workspace/script/install/install_whl.sh
+COPY ${SCRIPT_ROOT}/patch/cannbot-dsl-kda.patch /workspace/script/patch/cannbot-dsl-kda.patch
 
 RUN WHEEL_SOURCE=online \
     DSL_TARGET=/workspace/dsl-deps \
     MOONCAKE_TARGET=/workspace/mooncake-deps \
-    bash "/workspace/build-inputs/${SCRIPT_ROOT}/install/install_whl.sh"
+    bash "/workspace/script/install/install_whl.sh"
 
 FROM dependencies AS builder
 ARG SCRIPT_ROOT=script
 
-COPY ${SCRIPT_ROOT}/build/install_index_put_v2.sh ${SCRIPT_ROOT}/build/install_kda.sh ${SCRIPT_ROOT}/build/install_megamoe.sh /workspace/build-inputs/${SCRIPT_ROOT}/build/
+COPY ${SCRIPT_ROOT}/build/install_index_put_v2.sh ${SCRIPT_ROOT}/build/install_kda.sh ${SCRIPT_ROOT}/build/install_megamoe.sh /workspace/script/build/
 COPY build_out/index_put_v2/ /workspace/build_out/index_put_v2/
 COPY build_out/kda/ /workspace/build_out/kda/
 COPY build_out/megamoe/ /workspace/build_out/megamoe/
 
-RUN bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_index_put_v2.sh" && \
+RUN bash -e "/workspace/script/build/install_index_put_v2.sh" && \
     PYTHON_INSTALL_TARGET=/workspace/runtime-python \
-    bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_kda.sh" && \
+    bash -e "/workspace/script/build/install_kda.sh" && \
     PYTHON_INSTALL_TARGET=/workspace/runtime-python \
-    bash -e "/workspace/build-inputs/${SCRIPT_ROOT}/build/install_megamoe.sh"
+    bash -e "/workspace/script/build/install_megamoe.sh"
 
 FROM dependencies
 ARG SCRIPT_ROOT=script

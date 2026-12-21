@@ -31,10 +31,10 @@ cd workspace
 bash script/image/build.sh          # or: bash ottScript/image/build.sh
 ```
 
-Both scripts read the default version from `image/VERSION` and append the host architecture, producing `sglang-glm:v1.0.0-amd64` or `sglang-glm:v1.0.0-arm64`. Set `IMAGE_VERSION` for both commands to override the version. `IMAGE_TAG` takes precedence and replaces the full image reference.
+The build script reads `image/VERSION` and appends the host architecture by default. Set `IMAGE_VERSION` to override the build version or `IMAGE_TAG` to specify the full image reference. Pass the resulting image reference to the standalone launcher.
 
 ```bash
-export IMAGE_VERSION=v1.0.1
+export IMAGE_TAG=sglang-glm:v1.0.1-arm64
 bash script/image/build.sh
 WEIGHT_PATH=/path/to/weights bash script/run_image.sh
 ```
@@ -44,12 +44,12 @@ Set `WORKSPACE_DIR` to use another workspace. `TARGET_PLATFORM` may be set to th
 For Docker 18.09, `build.sh` stages the Dockerfile and four complete directories in a temporary build context. The final image includes the installed dependencies and operators plus `/workspace/sglang/`, `/workspace/script/`, `/workspace/build_out/` and `/workspace/data/`. Both host script directory names map to `/workspace/script/`. Hidden files, Git metadata and untracked files are included. Check these directories for credentials before sharing the image.
 
 `install/install_whl.sh` downloads pinned wheel versions by default, including when `run_container.sh` starts the development container. Online installation uses the container Python to install `evalscope[perf]==1.15.1` for `profiling/run_benchmark.sh`. The final image checks `evalscope perf --help` during the build. No virtual environment activation is needed. Set `WHEEL_SOURCE=offline` to install only DSL and Mooncake from the local wheel directories.
-The image's default command starts `pure-prefill`. To keep an already-built image running without starting the service, use `run.sh`. It mounts the NPU driver and model weights, then overrides the image command with `sleep infinity`. It does not mount the host workspace over `/workspace`.
+The image's default command starts `pure-prefill`. To keep an already-built image running without starting the service, use `run_image.sh`. It mounts the NPU driver and model weights, then overrides the image command with `sleep infinity`. It does not mount the host workspace over `/workspace`.
 
 ```bash
-WEIGHT_PATH=/path/to/weights bash script/run_image.sh
-docker exec -it sglang-runtime bash
+WEIGHT_PATH=/path/to/weights bash script/run_image.sh sglang-glm:v1.0.0-arm64
+docker exec -it sglang-glm bash
 bash /workspace/script/run_pd.sh pure-prefill
 ```
 
-Use `bash ottScript/run_image.sh` if this repository is named `ottScript`. The default image tag follows the host architecture; set `IMAGE_TAG` if you built it under another name. Set `CONTAINER_NAME` to change the container name.
+Use `bash ottScript/run_image.sh` if this repository is named `ottScript`. You can also copy `run_image.sh` to any directory. Supply the image reference as the first argument or set `IMAGE_TAG`. The argument takes precedence. Set `CONTAINER_NAME` to change the container name.

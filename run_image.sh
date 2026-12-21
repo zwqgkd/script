@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+image_tag="${1:-${IMAGE_TAG:-}}"
+if [[ $# -gt 1 || -z "$image_tag" || "$image_tag" == -* ]]; then
+    echo "Usage: WEIGHT_PATH=/path/to/weights bash run_image.sh IMAGE[:TAG]" >&2
+    echo "You can also set IMAGE_TAG instead of passing an argument." >&2
+    exit 2
+fi
+
 weight_path="${WEIGHT_PATH:-}"
 if [[ -z "$weight_path" || ! -d "$weight_path" ]]; then
     echo "Set WEIGHT_PATH to an existing model weight directory." >&2
-    echo "Example: WEIGHT_PATH=/path/to/weights bash run_image.sh" >&2
+    echo "Example: WEIGHT_PATH=/path/to/weights bash run_image.sh sglang-glm:v1.0.0-arm64" >&2
     exit 1
 fi
 weight_path="$(cd -- "$weight_path" && pwd -P)"
 
-case "$(uname -m)" in
-    x86_64|amd64) image_arch=amd64 ;;
-    aarch64|arm64) image_arch=arm64 ;;
-    *) echo "Unsupported host architecture: $(uname -m)" >&2; exit 1 ;;
-esac
-
-image_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/image" && pwd -P)"
-image_version="${IMAGE_VERSION:-$(<"$image_dir/VERSION")}"
-image_tag="${IMAGE_TAG:-sglang-glm:${image_version}-$image_arch}"
 container_name="${CONTAINER_NAME:-sglang-glm}"
 
 output_dir="${OUTPUT_DIR:-/mnt/output}"
@@ -40,4 +38,4 @@ docker run -d \
     "$image_tag" sleep infinity
 
 echo "Enter: docker exec -it $container_name bash"
-echo "Start service inside: bash /workspace/script/run_pd.sh [prefill|decode|router]"
+echo "Start service inside: bash /workspace/script/run_pd.sh [prefill|decode|mixed|pure-prefill|pure-decode|router]"
