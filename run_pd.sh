@@ -223,6 +223,8 @@ case "$MODE" in
     # Resolve the gaps between MTP1 and MTP2
     export ASCEND_USE_FIA=0
     export SGLANG_NPU_ATTN_BACKEND_NEEDS_CPU_SEQ_LENS=0
+    # stream opt
+    export SGLANG_NPU_SHARED_EXPERT_STREAM=1
 
     if [[ "$MODE" == pure-decode || "$MODE" == mixed ]]; then
       default_devices=0,1,2,3
