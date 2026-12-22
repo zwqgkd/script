@@ -130,6 +130,7 @@ run_decode() {
 
   launch_worker ${chunk} ${max_running} \
     "${disaggregation_args[@]}" \
+    --disaggregation-decode-first-token-stream admission \
     --mem-fraction-static 0.88 \
     --nccl-port "${DECODE_NCCL_PORT}" \
     --host "${DECODE_HOST}" \
