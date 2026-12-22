@@ -216,6 +216,10 @@ case "$MODE" in
     export SGLANG_NPU_FLASH_KDA=1
     # OTT MegaMoE is enabled by default; set to 0 to disable it.
     export SGLANG_NPU_USE_MEGA_MOE_XQL="${SGLANG_NPU_USE_MEGA_MOE_XQL:-1}"
+    # megamoe opt
+    export SGLANG_ENABLE_NPU_MEGA_MOE_SHARED=1
+    export SGLANG_NPU_MEGA_MOE_FAST_PREP=1
+    
     launcher=run_prefill
     ;;
   decode|pure-decode|mixed)
