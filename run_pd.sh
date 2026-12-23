@@ -3,9 +3,13 @@ set -e
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 MODEL_PATH="${MODEL_PATH:-/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8}"
-PREFILL_HOST="${PREFILL_HOST:-127.0.0.1}"
-DECODE_HOST="${DECODE_HOST:-127.0.0.1}"
-ROUTER_HOST="${ROUTER_HOST:-127.0.0.1}"
+PREFILL_HOST="${PREFILL_HOST:-0.0.0.0}"
+DECODE_HOST="${DECODE_HOST:-0.0.0.0}"
+ROUTER_HOST="${ROUTER_HOST:-0.0.0.0}"
+# Addresses the Router uses to reach the workers; workers are on the same host
+# here, so keep these on loopback even when the services bind to 0.0.0.0.
+PREFILL_WORKER_HOST="${PREFILL_WORKER_HOST:-127.0.0.1}"
+DECODE_WORKER_HOST="${DECODE_WORKER_HOST:-127.0.0.1}"
 PREFILL_PORT="${PREFILL_PORT:-30000}"
 DECODE_PORT="${DECODE_PORT:-30002}"
 ROUTER_PORT="${ROUTER_PORT:-8003}"
@@ -142,7 +146,7 @@ run_router() {
   exec sgl-router \
       --model-id GLM-5.3-Flash \
       --no-tokenizer \
-      --worker-urls "http://${PREFILL_HOST}:${PREFILL_PORT}" "http://${DECODE_HOST}:${DECODE_PORT}" \
+      --worker-urls "http://${PREFILL_WORKER_HOST}:${PREFILL_PORT}" "http://${DECODE_WORKER_HOST}:${DECODE_PORT}" \
       --host "${ROUTER_HOST}" \
       --port "${ROUTER_PORT}"
 }
@@ -166,7 +170,9 @@ Environment variables (defaults are shown in parentheses):
   MODEL_PATH                 Model directory
                              (/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8)
   PREFILL_HOST / DECODE_HOST / ROUTER_HOST
-                             Service bind addresses (127.0.0.1)
+                             Service bind addresses (0.0.0.0)
+  PREFILL_WORKER_HOST / DECODE_WORKER_HOST
+                             Worker addresses used by Router (127.0.0.1)
   PREFILL_PORT / DECODE_PORT / ROUTER_PORT
                              Service ports (30000 / 30002 / 8003)
   PREFILL_NCCL_PORT          Prefill NCCL port (29501)
@@ -183,7 +189,7 @@ Prefill operator switches:
   If both OTT and Hisi are enabled, Hisi takes precedence.
 
 Real PD mode requires starting Prefill, Decode, and Router separately.
-Services bind to localhost by default.
+Services bind to all interfaces (0.0.0.0) by default.
 EOF
 }
 
