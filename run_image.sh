@@ -29,26 +29,12 @@ for proxy_var in http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROX
     fi
 done
 
-proxy_ca_cert="${PROXY_CA_CERT:-}"
-ca_args=()
-startup=(sleep infinity)
-if [[ -n "$proxy_ca_cert" ]]; then
-    if [[ ! -f "$proxy_ca_cert" || ! -r "$proxy_ca_cert" ]]; then
-        echo "PROXY_CA_CERT must point to a readable PEM certificate file." >&2
-        exit 1
-    fi
-    proxy_ca_cert="$(realpath -- "$proxy_ca_cert")"
-    ca_args=(-v "$proxy_ca_cert:/usr/local/share/ca-certificates/sglang-proxy-ca.crt:ro")
-    startup=(bash -ec 'update-ca-certificates && exec sleep infinity')
-fi
-
 docker run -d \
     --name "$container_name" \
     --shm-size=32g \
     --privileged=true \
     --net=host \
     "${proxy_args[@]}" \
-    "${ca_args[@]}" \
     -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
     -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware \
     -v /etc/ascend_install.info:/etc/ascend_install.info \
@@ -57,7 +43,7 @@ docker run -d \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
     -v "$output_dir:/mnt/output" \
     -v "$weight_path:/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8" \
-    "$image_tag" "${startup[@]}"
+    "$image_tag" sleep infinity
 
 echo "Enter: docker exec -it $container_name bash"
 echo "Start service inside: bash /workspace/script/run_pd.sh [prefill|decode|mixed|pure-prefill|pure-decode|router]"

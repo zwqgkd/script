@@ -58,7 +58,6 @@ docker run --rm -itd --cidfile "$cidfile" \
     --env ftp_proxy \
     --env no_proxy \
     --env NO_PROXY \
-    --env REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
     -v /usr/local/Ascend/firmware:/usr/local/Ascend/firmware \
     -v /etc/ascend_install.info:/etc/ascend_install.info \
@@ -67,7 +66,6 @@ docker run --rm -itd --cidfile "$cidfile" \
     -v /usr/local/dcmi:/usr/local/dcmi \
     -v /var/log/npu/:/usr/slog \
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
-    -v /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro \
     -v ~/.cache/:/root/.cache/ \
     -v /mnt/output:/mnt/output \
     -v "$WEIGHT_PATH:$WEIGHT_CONTAINER_PATH" \
