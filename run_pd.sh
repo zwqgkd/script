@@ -237,6 +237,9 @@ case "$MODE" in
     export SGLANG_NPU_ATTN_BACKEND_NEEDS_CPU_SEQ_LENS=0
     # stream opt
     export SGLANG_NPU_FINE_GRAINED_SHARED_EXPERT=1
+    # megakda
+    export SGLANG_ASCEND_MEGA_KDA=1
+    export SGLANG_ASCEND_MEGA_KDA_COMMIT=1
 
     if [[ "$MODE" == pure-decode || "$MODE" == mixed ]]; then
       default_devices=0,1,2,3
