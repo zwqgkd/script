@@ -12,7 +12,7 @@ PREFILL_WORKER_HOST="${PREFILL_WORKER_HOST:-127.0.0.1}"
 DECODE_WORKER_HOST="${DECODE_WORKER_HOST:-127.0.0.1}"
 PREFILL_PORT="${PREFILL_PORT:-30000}"
 DECODE_PORT="${DECODE_PORT:-30002}"
-ROUTER_PORT="${ROUTER_PORT:-8003}"
+ROUTER_PORT="${ROUTER_PORT:-30003}"
 
 PREFILL_NCCL_PORT="${PREFILL_NCCL_PORT:-29501}"
 DECODE_NCCL_PORT="${DECODE_NCCL_PORT:-29502}"
@@ -49,6 +49,7 @@ setup_worker_env() {
   export SGLANG_PROFILE_RECORD_SHAPES=True
   export HCCL_SOCKET_IFNAME=lo
   export GLOO_SOCKET_IFNAME=lo
+  export PYTORCH_NPU_ALLOC_CONF="expandable_segments:False,max_split_size_mb:512"
 }
 
 
@@ -90,7 +91,6 @@ launch_worker() {
     --kv-cache-dtype fp8_e4m3 \
     "${MTP_ARGS[@]}" \
     --pre-warm-nccl --watchdog-timeout 1200 \
-    --cuda-graph-bs-decode 1 2 4 8 16 \
     --enable-metrics --enable-cache-report \
     --random-seed 20261119 --reasoning-parser glm45 \
     --admin-api-key glm \
@@ -99,7 +99,7 @@ launch_worker() {
 
 # Prefill-specific arguments. Pure Prefill runs as a standalone server; limit requests to 1 output token.
 run_prefill() {
-  local chunk=16384 max_running=16
+  local chunk=16384 max_running=8
   local -a disaggregation_args=()
 
   if [[ "$MODE" == prefill ]]; then
@@ -136,6 +136,7 @@ run_decode() {
     "${disaggregation_args[@]}" \
     --disaggregation-decode-first-token-stream admission \
     --mem-fraction-static 0.88 \
+    --cuda-graph-bs-decode 1 2 4 8 16 \
     --nccl-port "${DECODE_NCCL_PORT}" \
     --host "${DECODE_HOST}" \
     --port "${DECODE_PORT:-30002}"
