@@ -49,7 +49,6 @@ setup_worker_env() {
   export SGLANG_PROFILE_RECORD_SHAPES=True
   export HCCL_SOCKET_IFNAME=lo
   export GLOO_SOCKET_IFNAME=lo
-  export PYTORCH_NPU_ALLOC_CONF="expandable_segments:False,max_split_size_mb:512"
 }
 
 
@@ -111,7 +110,7 @@ run_prefill() {
     "${MEGA_MOE_ARGS[@]}" \
     --moe-dense-tp-size 1 \
     --kda-o-proj-tp-size 1 \
-    --mem-fraction-static 0.87 \
+    --mem-fraction-static 0.84 \
     --nccl-port "${PREFILL_NCCL_PORT}" \
     --enable-prefill-cp --attn-cp-size 4 --cp-strategy interleave \
     --host "${PREFILL_HOST}" \
@@ -227,7 +226,8 @@ case "$MODE" in
     # megamoe opt
     export SGLANG_ENABLE_NPU_MEGA_MOE_SHARED=1
     export SGLANG_NPU_MEGA_MOE_FAST_PREP=1
-    
+    # ccl for megamoe
+    export MEGA_MOE_CCL_WORKSPACE_BYTES=$((2 * 1024 * 1024 * 1024))
     launcher=run_prefill
     ;;
   decode|pure-decode|mixed)
