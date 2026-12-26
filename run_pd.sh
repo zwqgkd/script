@@ -227,7 +227,7 @@ case "$MODE" in
     export SGLANG_ENABLE_NPU_MEGA_MOE_SHARED=1
     export SGLANG_NPU_MEGA_MOE_FAST_PREP=1
     # ccl for megamoe
-    export MEGA_MOE_CCL_WORKSPACE_BYTES=$((2 * 1024 * 1024 * 1024))
+    # export MEGA_MOE_CCL_WORKSPACE_BYTES=$((2 * 1024 * 1024 * 1024))
     launcher=run_prefill
     ;;
   decode|pure-decode|mixed)
